@@ -3,9 +3,9 @@ import { fetchFlashscoreMatches } from "./clients/flashscore";
 import { fetchChampionsLeagueEvents } from "./clients/championsLeague";
 import { fetchRfenMatches, fetchRfenResults } from "./clients/rfen";
 import { fetchFlashscoreHeadToHeadScores } from "./clients/flashscoreHeadToHead";
-import { leagues } from "./config";
+import { leagues, quinipoloApiUrl } from "./config";
 import { teamMap } from "./data/teamMap";
-import { ChampionsLeagueEvent, Match } from "./types";
+import { ChampionsLeagueEvent, Match, QuinipoloPayload } from "./types";
 import {
   filterMatchesWithinWindow,
   pickMatchesWithWeekendBias,
@@ -26,6 +26,7 @@ import {
   HeadToHeadIndex,
   TableStats,
 } from "./utils/headToHead";
+import { buildQuinipoloPayload } from "./utils/quinipoloBuilder";
 
 async function main() {
   const { start, end } = getWindowBounds();
@@ -33,6 +34,10 @@ async function main() {
   const showDiscarded = args.includes("--with-discarded");
   const debugMode = args.includes("--debug");
   const easyMode = args.includes("--easy");
+  const quinipoloLeagueId = getFlagValue(args, "--quinipolo");
+  const postQuinipolo = args.includes("--post-quinipolo");
+  const quinipoloToken =
+    getFlagValue(args, "--quinipolo-token") ?? process.env.QUINIPOLO_TOKEN;
   const [flashMatches, rfenMatches, championsLeague, completedResults] =
     await Promise.all([
       fetchFlashscoreMatches().catch((err) => {
@@ -119,10 +124,23 @@ async function main() {
       "If you want to see the discarded matches, run npm run scrape -- --with-discarded"
     );
     if (!debugMode) {
-      console.log(
-        "For extra matching details, run npm run scrape -- --debug"
-      );
+      console.log("For extra matching details, run npm run scrape -- --debug");
     }
+  }
+
+  if (quinipoloLeagueId) {
+    console.info(
+      `Quinipolo preview requested. Target league_id: ${quinipoloLeagueId}`
+    );
+    await buildAndHandleQuinipoloPayload(selectedByLeague, {
+      leagueId: quinipoloLeagueId,
+      post: postQuinipolo,
+      token: quinipoloToken,
+    });
+  } else if (postQuinipolo) {
+    console.warn(
+      "Flag --post-quinipolo was provided without --quinipolo <league_id>; skipping upload."
+    );
   }
 }
 
@@ -442,9 +460,7 @@ function getTeamNameById(id: string | null | undefined) {
   return TEAM_NAME_BY_ID.get(id);
 }
 
-function describeCandidate(
-  candidate: MatchCandidate | MatchResult
-) {
+function describeCandidate(candidate: MatchCandidate | MatchResult) {
   return `${candidate.name} (${(candidate.confidence * 100).toFixed(1)}%)`;
 }
 
@@ -468,6 +484,111 @@ function logOnce(
   }
   warned.add(key);
   cb();
+}
+
+function getFlagValue(args: string[], flag: string) {
+  const directIndex = args.findIndex((arg) => arg === flag);
+  if (directIndex >= 0) {
+    const next = args[directIndex + 1];
+    if (next && !next.startsWith("--")) {
+      return next;
+    }
+    return undefined;
+  }
+  const prefix = `${flag}=`;
+  const withValue = args.find((arg) => arg.startsWith(prefix));
+  if (withValue) {
+    return withValue.slice(prefix.length);
+  }
+  return undefined;
+}
+
+interface QuinipoloHandlerOptions {
+  leagueId: string;
+  post: boolean;
+  token?: string | undefined;
+}
+
+async function buildAndHandleQuinipoloPayload(
+  selections: Record<string, RankedMatch[]>,
+  options: QuinipoloHandlerOptions
+) {
+  const orderedMatches = leagues.flatMap((league) => {
+    const picks = selections[league.id] ?? [];
+    if (picks.length > 0) {
+      console.info(
+        ` - ${picks.length} match(es) selected for ${league.name} (${league.id})`
+      );
+    }
+    return picks;
+  });
+
+  if (!orderedMatches.length) {
+    console.warn(
+      "Quinipolo payload requested but there are no selected matches to include."
+    );
+    return;
+  }
+
+  let payload: QuinipoloPayload;
+  try {
+    payload = buildQuinipoloPayload(orderedMatches, {
+      leagueId: options.leagueId,
+      getTeamNameById,
+    });
+  } catch (error) {
+    console.error("Failed to build Quinipolo payload:", error);
+    return;
+  }
+
+  console.info(
+    `Built Quinipolo payload with ${payload.quinipolo.length} matches. creation_date=${payload.creation_date}, end_date=${payload.end_date}`
+  );
+  console.log("\nQuinipolo payload (preview):");
+  console.log(JSON.stringify(payload, null, 2));
+
+  if (options.post) {
+    if (!options.token) {
+      console.warn(
+        "Skipping POST: provide --quinipolo-token <token> or set QUINIPOLO_TOKEN env var."
+      );
+      return;
+    }
+    await postQuinipoloPayload(payload, options.token);
+  }
+}
+
+async function postQuinipoloPayload(payload: QuinipoloPayload, token: string) {
+  console.info(`Posting Quinipolo payload to ${quinipoloApiUrl} ...`);
+  try {
+    const response = await fetch(quinipoloApiUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const responseText = await response.text();
+    if (!response.ok) {
+      console.error(
+        `Quinipolo POST failed (status ${response.status}): ${responseText}`
+      );
+      return;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(responseText);
+    } catch {
+      parsed = responseText;
+    }
+    console.info("Quinipolo POST succeeded:");
+    console.log(parsed);
+  } catch (error) {
+    console.error("Failed to POST Quinipolo payload:", error);
+  }
 }
 
 main().catch((err) => {

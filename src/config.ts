@@ -65,3 +65,4 @@ export const championsLeagueFlashscoreUrls = [
 ];
 export const rfenBaseResultsUrl =
   "https://rfen.es/especialidades/waterpolo/competicion";
+export const quinipoloApiUrl = "https://quinipolo.onrender.com/api/quinipolos";

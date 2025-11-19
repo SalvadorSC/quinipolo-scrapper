@@ -20,3 +20,18 @@ export interface ChampionsLeagueEvent {
   location?: string;
   sourceUrl: string;
 }
+
+export interface QuinipoloMatchPayload {
+  gameType: "waterpolo";
+  homeTeam: string;
+  awayTeam: string;
+  isGame15: boolean;
+  date: string;
+}
+
+export interface QuinipoloPayload {
+  league_id: string;
+  creation_date: string;
+  end_date: string;
+  quinipolo: QuinipoloMatchPayload[];
+}

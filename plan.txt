@@ -51,3 +51,16 @@ Plan For The Scraper Tool
    - Use `teamMatcher` utility to map Flashscore names to Supabase `team.id`, surfacing IDs in the CLI output (current console tables now show `Local ID`/`Visitante ID` columns).
    - Next steps: wire matches with `homeTeamId`/`awayTeamId` into an upload script (Supabase upsert) and schedule the scraper once the manual pipeline is trusted.
 
+9. Bridge scraper output to Quinipolo creation
+   - Goal: convert the ranked matches (plus Champions League suggestions if needed) into the JSON payload stored in `public.quinipolos.quinipolo`/`correct_answers`, enabling the scraper (or a follow-up script) to seed new Quinipolos automatically.
+   - Open questions (blocking right now):
+       • Need an example Quinipolo record showing the expected structure (questions, metadata, content strings, etc.).
+       • Need `correct_answers` schema: how many answers per Quinipolo, data types, scoring logic.
+       • Confirm how `league_id`, `creation_date`, `end_date`, and `participants_who_answered` should be set (single league vs mixed leagues per Quinipolo?).
+   - Proposed steps once we have the schema:
+       1) Teach the scraper to emit machine-consumable JSON (e.g., `out/selectedMatches.json`) containing everything the Quinipolo builder needs (team IDs, names, league, kickoff, closeness score, source URLs).
+       2) Add a mapper module (`src/utils/quinipoloBuilder.ts`) that takes the selected matches and produces a Quinipolo payload (questions/prompts, ordering rules, difficulty tags, etc.) plus placeholder `correct_answers`.
+       3) Implement a publishing script (`scripts/createQuinipolo.ts`) that writes the payload to Supabase (or exports SQL) filling `public.quinipolos` fields (`quinipolo`, `correct_answers`, `creation_date`, `end_date`, etc.).
+       4) Define/update the correction workflow: either keep `has_been_corrected=false` until another script ingests final scores, or wire RFEN results so the scraper can fill `correct_answers`/`points` post-match.
+       5) Document the end-to-end pipeline (flags, manual review, failure modes) in README and keep this plan section updated as requirements change.
+

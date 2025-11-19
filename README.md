@@ -7,11 +7,19 @@ CLI utility that collects the next 7 days of Spanish water polo fixtures from Fl
 ```bash
 npm install
 npm run scrape
+# Preview Quinipolo payload (requires league UUID)
+npm run scrape -- --quinipolo 3cc750df-b2ee-4a1f-92e4-cc743b9d01c4
+# Preview + POST (token via flag or QUINIPOLO_TOKEN env)
+QUINIPOLO_TOKEN=eyJhbGciOi... npm run scrape -- --quinipolo 3cc750df-b2ee-4a1f-92e4-cc743b9d01c4 --post-quinipolo
+# or
+npm run scrape -- --quinipolo 3cc750df-b2ee-4a1f-92e4-cc743b9d01c4 --post-quinipolo --quinipolo-token eyJhbGciOi...
 ```
 
 > When running inside Cursor’s sandbox, add `required_permissions: ['network']` so HTTP requests to Flashscore/RFEN succeed. Without network access the scraper will exit early with a warning.
 
 Results print in a console table with columns `Liga`, `Día/Hora`, `Local`, `Visitante` plus a short list of Champions League (men + women) suggestions sourced from Flashscore.
+
+When `--quinipolo <league_uuid>` is provided, the CLI prints a JSON payload ready for `POST https://quinipolo.onrender.com/api/quinipolos`, using `creation_date = now()` and `end_date = first match kickoff`. Add `--post-quinipolo` plus either `--quinipolo-token <token>` or an environment variable `QUINIPOLO_TOKEN` to have the CLI submit the payload automatically (response body is logged to stdout). Without the token flag/env, the tool falls back to preview-only mode.
 
 ## Configuration
 
