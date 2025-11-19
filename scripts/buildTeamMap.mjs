@@ -1,37 +1,16 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import axios from "axios";
+import { Agent as HttpsAgent } from "node:https";
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const INPUT = resolve(process.cwd(), "data/teams.csv");
 const OUTPUT = resolve(process.cwd(), "src/data/teamMap.ts");
-
-function parseCsv() {
-  const raw = readFileSync(INPUT, "utf8");
-  const lines = raw
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const [header, ...rows] = lines;
-  if (!header) {
-    throw new Error("CSV file is empty.");
-  }
-  const headers = header.split(",");
-  if (headers.length < 4) {
-    throw new Error("Unexpected CSV header shape.");
-  }
-  return rows.map((line) => {
-    const parts = line.split(",");
-    const [id, name, sport, created_at] = parts;
-    if (!id || !name || !sport) {
-      throw new Error(`Invalid CSV row: ${line}`);
-    }
-    return {
-      id: id.trim(),
-      name: name.trim(),
-      sport: sport.trim(),
-      created_at: created_at?.trim() ?? "",
-    };
-  });
-}
+const TEAM_ENDPOINT =
+  process.env.TEAM_ENDPOINT_URL ??
+  "https://quinipolo.onrender.com/api/teams/waterpolo";
+const HTTPS_AGENT =
+  process.env.ALLOW_INSECURE_SSL === "true"
+    ? new HttpsAgent({ rejectUnauthorized: false })
+    : undefined;
 
 function deburr(value) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "");
@@ -60,9 +39,7 @@ function buildAliases(name) {
   const deburred = normalizeWhitespace(deburr(normalized));
   aliases.add(deburred);
 
-  const punctuationStripped = normalizeWhitespace(
-    stripPunctuation(deburred)
-  );
+  const punctuationStripped = normalizeWhitespace(stripPunctuation(deburred));
   aliases.add(punctuationStripped);
 
   const prefixStripped = normalizeWhitespace(
@@ -75,14 +52,56 @@ function buildAliases(name) {
   return Array.from(aliases).filter(Boolean);
 }
 
-function main() {
-  const rows = parseCsv();
-  const records = rows.map(({ id, name, sport }) => ({
-    id,
-    name,
-    sport,
-    aliases: buildAliases(name),
-  }));
+function toAliasArray(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value
+      .map((alias) => normalizeWhitespace(String(alias)))
+      .filter(Boolean);
+  }
+  if (typeof value === "string") {
+    return value
+      .split(/[,;|]/g)
+      .map((alias) => normalizeWhitespace(alias))
+      .filter(Boolean);
+  }
+  return [];
+}
+
+async function fetchTeams() {
+  const { data } = await axios.get(TEAM_ENDPOINT, {
+    headers: { Accept: "application/json" },
+    timeout: 10_000,
+    httpsAgent: HTTPS_AGENT,
+  });
+  if (!Array.isArray(data)) {
+    throw new Error("Unexpected response shape: expected an array");
+  }
+  return data;
+}
+
+async function main() {
+  const rows = await fetchTeams();
+  const records = rows
+    .map((row) => {
+      const { id, name, sport } = row;
+      const aliasField =
+        row.aliases ?? row.alias ?? row.alias_list ?? row.aliases_raw;
+      if (!id || !name || !sport) {
+        return undefined;
+      }
+      const aliasSet = new Set([
+        ...buildAliases(name),
+        ...toAliasArray(aliasField),
+      ]);
+      return {
+        id: String(id),
+        name: String(name),
+        sport: String(sport),
+        aliases: Array.from(aliasSet),
+      };
+    })
+    .filter(Boolean);
 
   const file = `export interface TeamMapEntry {
   id: string;
@@ -97,5 +116,7 @@ export const teamMap: TeamMapEntry[] = ${JSON.stringify(records, null, 2)};\n`;
   console.info(`Generated ${records.length} team entries -> ${OUTPUT}`);
 }
 
-main();
-
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -46,4 +46,8 @@ Plan For The Scraper Tool
    - Compute a balance score from implied win probabilities and rank matches before enforcing quotas (fallback to current logic if odds missing).
    - Surface the score in CLI output so editors know why a match was prioritized.
    - Status 2025-11-18: Implemented interim solution using RFEN historical results for head-to-head (avg goal diff) with standings gap fallback. Pending odds feed integration once Flashscore endpoints stabilise.
+8. Supabase team mapping & publishing
+   - Maintain Supabase `teams` export (`data/teams.csv`) and regenerate the matcher registry via `npm run generate:team-map` after manual edits.
+   - Use `teamMatcher` utility to map Flashscore names to Supabase `team.id`, surfacing IDs in the CLI output (current console tables now show `Local ID`/`Visitante ID` columns).
+   - Next steps: wire matches with `homeTeamId`/`awayTeamId` into an upload script (Supabase upsert) and schedule the scraper once the manual pipeline is trusted.
 

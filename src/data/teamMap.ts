@@ -7,24 +7,17 @@ export interface TeamMapEntry {
 
 export const teamMap: TeamMapEntry[] = [
   {
-    "id": "ab59e51f-8fa3-4888-8c0d-016f0ebd59db",
-    "name": "\"C. Las Encinas De Boadilla \"",
+    "id": "e3f16901-0404-43f9-b1a3-b7086b3b837d",
+    "name": "A.E. Santa Eulàlia F",
     "sport": "waterpolo",
     "aliases": [
-      "\"C. Las Encinas De Boadilla \"",
-      "\"C Las Encinas De Boadilla \"",
-      "\"CLasEncinasDeBoadilla\""
-    ]
-  },
-  {
-    "id": "50c57fc2-d74f-44a6-9352-428c643245ea",
-    "name": "\"C.N. Mataró \"",
-    "sport": "waterpolo",
-    "aliases": [
-      "\"C.N. Mataró \"",
-      "\"C.N. Mataro \"",
-      "\"C N Mataro \"",
-      "\"CNMataro\""
+      "A.E. Santa Eulàlia F",
+      "A.E. Santa Eulalia F",
+      "A E Santa Eulalia F",
+      "AESantaEulaliaF",
+      "Santa Eulalia F",
+      "AESE F",
+      "Agrupació Esportiva Santa Eulàlia F"
     ]
   },
   {
@@ -45,7 +38,8 @@ export const teamMap: TeamMapEntry[] = [
       "A.R. Concepción Ciudad Lineal F",
       "A.R. Concepcion Ciudad Lineal F",
       "A R Concepcion Ciudad Lineal F",
-      "ARConcepcionCiudadLinealF"
+      "ARConcepcionCiudadLinealF",
+      "Concepción F"
     ]
   },
   {
@@ -56,24 +50,8 @@ export const teamMap: TeamMapEntry[] = [
       "A.R. Concepción Ciudad Lineal M",
       "A.R. Concepcion Ciudad Lineal M",
       "A R Concepcion Ciudad Lineal M",
-      "ARConcepcionCiudadLinealM"
-    ]
-  },
-  {
-    "id": "e3f16901-0404-43f9-b1a3-b7086b3b837d",
-    "name": "AESE F",
-    "sport": "waterpolo",
-    "aliases": [
-      "AESE F",
-      "AESEF"
-    ]
-  },
-  {
-    "id": "0f21848c-f278-4e69-97cd-c6092baec621",
-    "name": "alcor",
-    "sport": "waterpolo",
-    "aliases": [
-      "alcor"
+      "ARConcepcionCiudadLinealM",
+      "Concepción M"
     ]
   },
   {
@@ -101,7 +79,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Las Encinas De Boadilla M",
       "C Las Encinas De Boadilla M",
-      "CLasEncinasDeBoadillaM"
+      "CLasEncinasDeBoadillaM",
+      "Boadilla M"
     ]
   },
   {
@@ -111,7 +90,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Dos Hermanas F",
       "C Waterpolo Dos Hermanas F",
-      "CWaterpoloDosHermanasF"
+      "CWaterpoloDosHermanasF",
+      "Dos hermanas F"
     ]
   },
   {
@@ -121,7 +101,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Dos Hermanas M",
       "C Waterpolo Dos Hermanas M",
-      "CWaterpoloDosHermanasM"
+      "CWaterpoloDosHermanasM",
+      "Dos hermanas M"
     ]
   },
   {
@@ -131,7 +112,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Elx F",
       "C Waterpolo Elx F",
-      "CWaterpoloElxF"
+      "CWaterpoloElxF",
+      "Elx F"
     ]
   },
   {
@@ -141,17 +123,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Elx M",
       "C Waterpolo Elx M",
-      "CWaterpoloElxM"
-    ]
-  },
-  {
-    "id": "9b97e344-2928-4663-99cd-566a392e8165",
-    "name": "C. Waterpolo Elx m",
-    "sport": "waterpolo",
-    "aliases": [
-      "C. Waterpolo Elx m",
-      "C Waterpolo Elx m",
-      "CWaterpoloElxm"
+      "CWaterpoloElxM",
+      "Elx M"
     ]
   },
   {
@@ -161,7 +134,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Navarra M",
       "C Waterpolo Navarra M",
-      "CWaterpoloNavarraM"
+      "CWaterpoloNavarraM",
+      "Navarra M"
     ]
   },
   {
@@ -181,7 +155,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Sevilla F",
       "C Waterpolo Sevilla F",
-      "CWaterpoloSevillaF"
+      "CWaterpoloSevillaF",
+      "Sevilla F"
     ]
   },
   {
@@ -191,7 +166,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C. Waterpolo Sevilla M",
       "C Waterpolo Sevilla M",
-      "CWaterpoloSevillaM"
+      "CWaterpoloSevillaM",
+      "Sevilla M"
     ]
   },
   {
@@ -201,7 +177,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.C Ciudad de Alcorcon M",
       "C C Ciudad de Alcorcon M",
-      "CCCiudaddeAlcorconM"
+      "CCCiudaddeAlcorconM",
+      "Alcorcon M"
     ]
   },
   {
@@ -231,7 +208,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.D. Waterpolo Malaga F",
       "C D Waterpolo Malaga F",
-      "CDWaterpoloMalagaF"
+      "CDWaterpoloMalagaF",
+      "Málaga F"
     ]
   },
   {
@@ -241,7 +219,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.D. Waterpolo Malaga M",
       "C D Waterpolo Malaga M",
-      "CDWaterpoloMalagaM"
+      "CDWaterpoloMalagaM",
+      "Málaga M"
     ]
   },
   {
@@ -251,7 +230,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.D. Waterpolo Turia F",
       "C D Waterpolo Turia F",
-      "CDWaterpoloTuriaF"
+      "CDWaterpoloTuriaF",
+      "Turia F"
     ]
   },
   {
@@ -261,7 +241,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.D. Waterpolo Turia M",
       "C D Waterpolo Turia M",
-      "CDWaterpoloTuriaM"
+      "CDWaterpoloTuriaM",
+      "Turia M"
     ]
   },
   {
@@ -271,7 +252,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.E. Mediterrani F",
       "C E Mediterrani F",
-      "CEMediterraniF"
+      "CEMediterraniF",
+      "Mediterrani F"
     ]
   },
   {
@@ -281,17 +263,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.E. Mediterrani M",
       "C E Mediterrani M",
-      "CEMediterraniM"
-    ]
-  },
-  {
-    "id": "c5a30d47-e636-4775-91a9-03555e168f63",
-    "name": "C.N Manresa",
-    "sport": "waterpolo",
-    "aliases": [
-      "C.N Manresa",
-      "C N Manresa",
-      "CNManresa"
+      "CEMediterraniM",
+      "Mediterrani M"
     ]
   },
   {
@@ -301,7 +274,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N Manresa M",
       "C N Manresa M",
-      "CNManresaM"
+      "CNManresaM",
+      "Manresa M"
     ]
   },
   {
@@ -312,7 +286,8 @@ export const teamMap: TeamMapEntry[] = [
       "C.N Montjuïc F",
       "C.N Montjuic F",
       "C N Montjuic F",
-      "CNMontjuicF"
+      "CNMontjuicF",
+      "Montjuic F"
     ]
   },
   {
@@ -323,17 +298,8 @@ export const teamMap: TeamMapEntry[] = [
       "C.N Montjuïc M",
       "C.N Montjuic M",
       "C N Montjuic M",
-      "CNMontjuicM"
-    ]
-  },
-  {
-    "id": "2d3b28e7-6da5-4b1e-947f-17f9ab0a7a9f",
-    "name": "C.N Sant Andreu",
-    "sport": "waterpolo",
-    "aliases": [
-      "C.N Sant Andreu",
-      "C N Sant Andreu",
-      "CNSantAndreu"
+      "CNMontjuicM",
+      "Montjuic M"
     ]
   },
   {
@@ -343,7 +309,19 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N Sant Andreu F",
       "C N Sant Andreu F",
-      "CNSantAndreuF"
+      "CNSantAndreuF",
+      "Sant Andreu F"
+    ]
+  },
+  {
+    "id": "2d3b28e7-6da5-4b1e-947f-17f9ab0a7a9f",
+    "name": "C.N Sant Andreu M",
+    "sport": "waterpolo",
+    "aliases": [
+      "C.N Sant Andreu M",
+      "C N Sant Andreu M",
+      "CNSantAndreuM",
+      "Sant Andreu M"
     ]
   },
   {
@@ -354,7 +332,9 @@ export const teamMap: TeamMapEntry[] = [
       "C.N. Atlètic-Barceloneta F",
       "C.N. Atletic-Barceloneta F",
       "C N Atletic Barceloneta F",
-      "CNAtleticBarcelonetaF"
+      "CNAtleticBarcelonetaF",
+      "CNAB F",
+      "Barceloneta F"
     ]
   },
   {
@@ -365,7 +345,9 @@ export const teamMap: TeamMapEntry[] = [
       "C.N. Atlètic-Barceloneta M",
       "C.N. Atletic-Barceloneta M",
       "C N Atletic Barceloneta M",
-      "CNAtleticBarcelonetaM"
+      "CNAtleticBarcelonetaM",
+      "CNAB M",
+      "Barceloneta M"
     ]
   },
   {
@@ -385,7 +367,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Barcelona F",
       "C N Barcelona F",
-      "CNBarcelonaF"
+      "CNBarcelonaF",
+      "CNB F"
     ]
   },
   {
@@ -395,7 +378,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Barcelona M",
       "C N Barcelona M",
-      "CNBarcelonaM"
+      "CNBarcelonaM",
+      "CNB M"
     ]
   },
   {
@@ -405,7 +389,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Boadilla F",
       "C N Boadilla F",
-      "CNBoadillaF"
+      "CNBoadillaF",
+      "Boadilla F"
     ]
   },
   {
@@ -415,7 +400,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Boadilla M",
       "C N Boadilla M",
-      "CNBoadillaM"
+      "CNBoadillaM",
+      "Boadilla M"
     ]
   },
   {
@@ -425,7 +411,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Caballa M",
       "C N Caballa M",
-      "CNCaballaM"
+      "CNCaballaM",
+      "Caballa M"
     ]
   },
   {
@@ -435,7 +422,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Catalunya F",
       "C N Catalunya F",
-      "CNCatalunyaF"
+      "CNCatalunyaF",
+      "Catalunya F"
     ]
   },
   {
@@ -445,7 +433,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Catalunya M",
       "C N Catalunya M",
-      "CNCatalunyaM"
+      "CNCatalunyaM",
+      "Catalunya M"
     ]
   },
   {
@@ -475,7 +464,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Cuatro Caminos F",
       "C N Cuatro Caminos F",
-      "CNCuatroCaminosF"
+      "CNCuatroCaminosF",
+      "Cuatro Caminos F"
     ]
   },
   {
@@ -485,7 +475,9 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Echeyde B M",
       "C N Echeyde B M",
-      "CNEcheydeBM"
+      "CNEcheydeBM",
+      "Echeyde B",
+      "Echeyde B M"
     ]
   },
   {
@@ -495,7 +487,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Echeyde F",
       "C N Echeyde F",
-      "CNEcheydeF"
+      "CNEcheydeF",
+      "Echeyde F"
     ]
   },
   {
@@ -505,7 +498,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Echeyde M",
       "C N Echeyde M",
-      "CNEcheydeM"
+      "CNEcheydeM",
+      "Echeyde M"
     ]
   },
   {
@@ -535,7 +529,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Granollers F",
       "C N Granollers F",
-      "CNGranollersF"
+      "CNGranollersF",
+      "Granollers F"
     ]
   },
   {
@@ -545,7 +540,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Granollers M",
       "C N Granollers M",
-      "CNGranollersM"
+      "CNGranollersM",
+      "Granollers M"
     ]
   },
   {
@@ -555,7 +551,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "C.N. Helios M",
       "C N Helios M",
-      "CNHeliosM"
+      "CNHeliosM",
+      "Helios M"
     ]
   },
   {
@@ -570,12 +567,12 @@ export const teamMap: TeamMapEntry[] = [
   },
   {
     "id": "0def2357-90dd-4e50-ac55-db40d91782b7",
-    "name": "C.N. Marseille",
+    "name": "C.N. Marseille M",
     "sport": "waterpolo",
     "aliases": [
-      "C.N. Marseille",
-      "C N Marseille",
-      "CNMarseille"
+      "C.N. Marseille M",
+      "C N Marseille M",
+      "CNMarseilleM"
     ]
   },
   {
@@ -803,23 +800,6 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
-    "id": "0e40deee-5b6c-4163-b764-00658d53444f",
-    "name": "CNAB",
-    "sport": "waterpolo",
-    "aliases": [
-      "CNAB"
-    ]
-  },
-  {
-    "id": "1e5d315e-293e-429d-b473-1a25957a1f8a",
-    "name": "CNB F",
-    "sport": "waterpolo",
-    "aliases": [
-      "CNB F",
-      "CNBF"
-    ]
-  },
-  {
     "id": "67e2def7-f438-443a-8117-4c397bb75b25",
     "name": "CS Plebiscito Padova F",
     "sport": "waterpolo",
@@ -838,16 +818,6 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
-    "id": "2d0ab7b5-4ef1-4b4d-ad1e-71a4059a9c4b",
-    "name": "D.N Portugalete",
-    "sport": "waterpolo",
-    "aliases": [
-      "D.N Portugalete",
-      "D N Portugalete",
-      "DNPortugalete"
-    ]
-  },
-  {
     "id": "4ffacc7d-d85d-4db3-bd86-35208ad5cd95",
     "name": "D.N Portugalete M",
     "sport": "waterpolo",
@@ -855,15 +825,6 @@ export const teamMap: TeamMapEntry[] = [
       "D.N Portugalete M",
       "D N Portugalete M",
       "DNPortugaleteM"
-    ]
-  },
-  {
-    "id": "81f7fcef-eaf5-4528-9948-d1898ad8e9ed",
-    "name": "Dos hermanas F",
-    "sport": "waterpolo",
-    "aliases": [
-      "Dos hermanas F",
-      "DoshermanasF"
     ]
   },
   {
@@ -945,29 +906,13 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
-    "id": "f38d060f-9ca6-4de4-a13e-888e0e4cadd2",
-    "name": "Leioa",
-    "sport": "waterpolo",
-    "aliases": [
-      "Leioa"
-    ]
-  },
-  {
-    "id": "e1395079-43f7-4851-bf70-4b34adda8a43",
-    "name": "Leioa F",
-    "sport": "waterpolo",
-    "aliases": [
-      "Leioa F",
-      "LeioaF"
-    ]
-  },
-  {
     "id": "2df32e52-671f-45a6-a0b3-adafb3095ca5",
     "name": "Leioa Waterpolo F",
     "sport": "waterpolo",
     "aliases": [
       "Leioa Waterpolo F",
-      "LeioaWaterpoloF"
+      "LeioaWaterpoloF",
+      "Leioa F"
     ]
   },
   {
@@ -1027,21 +972,22 @@ export const teamMap: TeamMapEntry[] = [
   },
   {
     "id": "3eb1b9f8-10f6-45b3-8391-0afbc35adb1c",
-    "name": "Panionios F",
+    "name": "Panionios Waterpolo C. F",
     "sport": "waterpolo",
     "aliases": [
-      "Panionios F",
-      "PanioniosF"
+      "Panionios Waterpolo C. F",
+      "Panionios Waterpolo C F",
+      "PanioniosWaterpoloCF"
     ]
   },
   {
     "id": "36f0cb41-2e68-453b-8cd6-bfc26a75f9b1",
-    "name": "Panionios Waterpolo C.",
+    "name": "Panionios Waterpolo C. M",
     "sport": "waterpolo",
     "aliases": [
-      "Panionios Waterpolo C.",
-      "Panionios Waterpolo C",
-      "PanioniosWaterpoloC"
+      "Panionios Waterpolo C. M",
+      "Panionios Waterpolo C M",
+      "PanioniosWaterpoloCM"
     ]
   },
   {
@@ -1078,17 +1024,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Real Canoe N.C. 2 M",
       "Real Canoe N C 2 M",
-      "RealCanoeNC2M"
-    ]
-  },
-  {
-    "id": "6dd137a4-e624-476e-82da-934134ff3d5c",
-    "name": "Real Canoe N.C. B M",
-    "sport": "waterpolo",
-    "aliases": [
-      "Real Canoe N.C. B M",
-      "Real Canoe N C B M",
-      "RealCanoeNCBM"
+      "RealCanoeNC2M",
+      "Real Canoe 2"
     ]
   },
   {
@@ -1098,7 +1035,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Real Canoe N.C. F",
       "Real Canoe N C F",
-      "RealCanoeNCF"
+      "RealCanoeNCF",
+      "Real Canoe F"
     ]
   },
   {
@@ -1108,7 +1046,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Real Canoe N.C. M",
       "Real Canoe N C M",
-      "RealCanoeNCM"
+      "RealCanoeNCM",
+      "Real Canoe M"
     ]
   },
   {
@@ -1121,7 +1060,7 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
-    "id": "4876a7a6-cd98-4a20-aea3-1c60485253ed",
+    "id": "038098f8-ebb8-457a-9a2a-1f012cbd1eb9",
     "name": "San Jose Sharks - NHL",
     "sport": "waterpolo",
     "aliases": [
@@ -1137,23 +1076,6 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "SC Quinto M",
       "SCQuintoM"
-    ]
-  },
-  {
-    "id": "2de6bcbb-5b26-452d-b6b8-49f63f6c2503",
-    "name": "Sestao",
-    "sport": "waterpolo",
-    "aliases": [
-      "Sestao"
-    ]
-  },
-  {
-    "id": "5813fc2e-1041-415c-94e4-73c805a1bacb",
-    "name": "Telimar Pallanuoto",
-    "sport": "waterpolo",
-    "aliases": [
-      "Telimar Pallanuoto",
-      "TelimarPallanuoto"
     ]
   },
   {
@@ -1181,7 +1103,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "U.E Horta F",
       "U E Horta F",
-      "UEHortaF"
+      "UEHortaF",
+      "Horta F"
     ]
   },
   {
@@ -1191,7 +1114,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "U.E Horta M",
       "U E Horta M",
-      "UEHortaM"
+      "UEHortaM",
+      "Horta M"
     ]
   },
   {
@@ -1201,7 +1125,9 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Unión Waterpolo Tenerife M",
       "Union Waterpolo Tenerife M",
-      "UnionWaterpoloTenerifeM"
+      "UnionWaterpoloTenerifeM",
+      "Tenerife M",
+      "U.W. Tenerife M"
     ]
   },
   {
@@ -1219,15 +1145,8 @@ export const teamMap: TeamMapEntry[] = [
     "sport": "waterpolo",
     "aliases": [
       "URBAT IKE",
-      "URBATIKE"
-    ]
-  },
-  {
-    "id": "3b97f105-0839-47ab-896a-b0c1b3753437",
-    "name": "Urgara",
-    "sport": "waterpolo",
-    "aliases": [
-      "Urgara"
+      "URBATIKE",
+      "Urbat M"
     ]
   },
   {
@@ -1264,7 +1183,8 @@ export const teamMap: TeamMapEntry[] = [
     "sport": "waterpolo",
     "aliases": [
       "Waterpolo Brains F",
-      "WaterpoloBrainsF"
+      "WaterpoloBrainsF",
+      "Colegio Brains F"
     ]
   },
   {
@@ -1273,7 +1193,8 @@ export const teamMap: TeamMapEntry[] = [
     "sport": "waterpolo",
     "aliases": [
       "Waterpolo Brains M",
-      "WaterpoloBrainsM"
+      "WaterpoloBrainsM",
+      "Colegio Brains M"
     ]
   },
   {
@@ -1282,7 +1203,8 @@ export const teamMap: TeamMapEntry[] = [
     "sport": "waterpolo",
     "aliases": [
       "Waterpolo Ciudad de Rivas F",
-      "WaterpoloCiudaddeRivasF"
+      "WaterpoloCiudaddeRivasF",
+      "Rivas F"
     ]
   },
   {
@@ -1292,7 +1214,8 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Waterpolo Iruña 9802 F",
       "Waterpolo Iruna 9802 F",
-      "WaterpoloIruna9802F"
+      "WaterpoloIruna9802F",
+      "Iruña F"
     ]
   },
   {

@@ -9,6 +9,8 @@ export interface Match {
   sourceUrl: string;
   location?: string;
   flashscoreId?: string;
+  homeTeamId?: string | null;
+  awayTeamId?: string | null;
 }
 
 export interface ChampionsLeagueEvent {
