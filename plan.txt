@@ -1,0 +1,49 @@
+Plan For The Scraper Tool
+1. Clarify expectations
+   - Confirm required outputs: match counts per league, timeframe (next week/weekend), Champions League suggestions, output format (CLI/stdout vs JSON file).
+   - Agree on runtime frequency (on-demand? scheduled?).
+   - Decisions recorded 2025-11-18:
+     * Timeframe: rolling next 7 days (tool run every Wednesday) with preference for weekend fixtures when available.
+     * Output: tabular summary mirroring reference photo (columns: Liga, Día/Hora, Local, Visitante) plus Champions League suggestions list.
+     * Execution: manual CLI run for now; future integration into quinipolo.com once data is reliable.
+2. Design data model & approach
+   - Shared schema (TypeScript interface `Match`):
+       • `leagueId` (enum: DHM, DHF, PDM, PDF, SDM, CL)
+       • `leagueName` (string display)
+       • `homeTeam`, `awayTeam`
+       • `startTime` (ISO date in Europe/Madrid)
+       • `sourceUrl`
+       • `location` (city/pool when available, optional)
+   - Parser mapping:
+       • Flashscore endpoints (5 competitions) -> HTML scrape via Cheerio; selectors for `.event__match` rows; pull data attributes (timestamp, teams, ids). Use competition-specific config to map to leagueId.
+       • RFEN page -> parse Jornada blocks; detect rows with `--` score as upcoming; parse date/time text.
+       • Champions League calendar -> parse table rows; store event, stage, venue.
+   - Aggregation logic:
+       • Fetch all sources concurrently; normalize into `Match`.
+       • Filter to next 7 days using current local date (Wednesday run) and prefer matches whose weekday is Fri-Sun; if more matches than quota, pick weekend ones first then weekday to fill remaining.
+       • Maintain quotas: 4 DHM, 4 DHF, 3 PDM, 3 PDF, 2 SDM; allow fewer if not enough input but flag in output summary.
+       • Champions League suggestions: list up to 3 upcoming fixtures (any stage) within same window.
+3. Set up project structure
+   - Create src/ with modules: clients/flashscore.ts, clients/rfen.ts, clients/championsLeague.ts, selectors.ts, types.ts, index.ts.
+   - Add simple CLI entry (e.g., npm run scrape).
+   - Progress 2025-11-18: TypeScript init (`tsconfig.json`), created `src/clients` and `src/utils` folders, added `src/types.ts`, placeholder `src/index.ts`, and npm scripts (`build`, `scrape`). Next: flesh out clients and utilities per plan.
+4. Implement scrapers
+   - flashscore: fetch relevant competition pages, parse match cards, normalize timezone, filter future matches, handle rate limiting.
+   - rfen: parse Jornada blocks; extract scheduled matches with incomplete scores.
+   - championsLeague: scrape calendar, list top upcoming events as suggestions.
+   - Progress 2025-11-18: Added HTTP utils, config, date + selection helpers, Flashscore/RFEN/Champions League clients, aggregator CLI output (table + suggestions). Flashscore client now parses embedded `data:` payloads instead of relying on DOM nodes, capturing future fixtures correctly. Champions League suggestions switched to Flashscore (men + women) feeds.
+5. Selection & formatting
+   - Write aggregator to enforce quotas (4 DHM, 4 DHF, 3 Primera M, 3 Primera F, 2 Segunda M) within next-week window, fallback if not enough matches.
+   - Format final output (JSON + optional human-readable table) and include Champions League suggestions.
+   - Progress 2025-11-18: Implemented selection helpers (weekend bias), aggregator in `src/index.ts`, CLI prints console table + Champions League bullet list, plus debug logging for missing data.
+6. Quality checks
+   - Add minimal tests (parsing helpers) or at least sample fixtures.
+   - Document usage in README.md, including dependencies and run command.
+   - Run lint/format (or npm test placeholder) before sharing.
+   - Progress 2025-11-18: Added README (incl. note about enabling network), `npm test` uses `tsc --noEmit`, executed build/test locally. Need to extend with parser fixtures later.
+7. Prioritize tight matches
+   - Pull prematch odds from Flashscore detail feeds (`dc_*` endpoints) for shortlisted fixtures.
+   - Compute a balance score from implied win probabilities and rank matches before enforcing quotas (fallback to current logic if odds missing).
+   - Surface the score in CLI output so editors know why a match was prioritized.
+   - Status 2025-11-18: Implemented interim solution using RFEN historical results for head-to-head (avg goal diff) with standings gap fallback. Pending odds feed integration once Flashscore endpoints stabilise.
+
