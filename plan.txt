@@ -51,9 +51,53 @@ Plan For The Scraper Tool
    - Use `teamMatcher` utility to map Flashscore names to Supabase `team.id`, surfacing IDs in the CLI output (current console tables now show `Local ID`/`Visitante ID` columns).
    - Next steps: wire matches with `homeTeamId`/`awayTeamId` into an upload script (Supabase upsert) and schedule the scraper once the manual pipeline is trusted.
 
-9. Bridge scraper output to Quinipolo creation
+9. Supabase team mapping & publishing
+   - Maintain Supabase `teams` export (`data/teams.csv`) and regenerate the matcher registry via `npm run generate:team-map` after manual edits.
+   - Use `teamMatcher` utility to map Flashscore names to Supabase `team.id`, surfacing IDs in the CLI output (current console tables now show `Local ID`/`Visitante ID` columns).
+   - Next steps: wire matches with `homeTeamId`/`awayTeamId` into an upload script (Supabase upsert) and schedule the scraper once the manual pipeline is trusted.
+   - Status 2025-11-19: Team mapping implemented in backend scraper service. Flashscore names are now automatically mapped to database team names using fuzzy matching (Levenshtein distance) with confidence thresholds.
+
+10. Frontend Integration & Auto-fill Survey Feature
+   - Goal: Integrate scraper functionality into the frontend to auto-fill the survey form for admin users.
+   - Progress 2025-11-19:
+     * Created frontend scraper service at `/quinipolo-fe/src/services/scraper/` with types, config, date utils, match selector, and main service.
+     * Ported scraper logic to backend JavaScript at `/quinipolo-be/services/scraper/` including:
+       - Flashscore HTML parsing (extracts embedded data payloads)
+       - Match selection with weekend bias and quotas
+       - Team name mapping from Flashscore to database names
+     * Created backend API endpoint `GET /api/scraper/matches` that:
+       - Fetches matches from Flashscore for all configured leagues
+       - Filters matches within next 7 days
+       - Selects matches based on league quotas (4 DHM, 4 DHF, 3 PDM, 3 PDF, 1 SDM)
+       - Maps Flashscore team names to database team names using fuzzy matching
+       - Returns selected matches sorted by start time
+     * Added "Auto-fill Survey" button to SurveyForm component:
+       - Only visible to `info@quinipolo.com` user
+       - Fetches matches from backend API
+       - Populates all 15 match forms with database team names
+       - Sets end date to first match's start time
+       - Does NOT auto-submit (user can review and edit before submitting)
+     * Updated MatchForm component to support controlled mode (accepts `value` prop)
+   - Technical details:
+     * Team name mapping uses Levenshtein distance algorithm with confidence thresholds
+     * Teams are fetched from Supabase `teams` table (waterpolo sport only)
+     * Matching considers gender (M/F) to avoid cross-gender matches
+     * Alias matching supports exact matches and fuzzy matching
+     * Confidence thresholds vary by team name length (longer names require higher confidence)
+   - Status 2025-11-19 (Updated):
+     * ✅ Team name mapping verified and working correctly
+     * ✅ All test cases (Santa Eulalia F, Mataró F, Concepción F) mapping successfully
+     * ✅ Auto-fill feature fully functional
+     * ✅ Survey form populates with database team names
+   - Next steps (optional improvements):
+     * Add caching for team map to reduce database queries (team map is already cached per request)
+     * Consider adding RFEN source support if needed
+     * Monitor for any new teams that fail to match and add aliases as needed
+
+11. Bridge scraper output to Quinipolo creation
    - Goal: convert the ranked matches (plus Champions League suggestions if needed) into the JSON payload stored in `public.quinipolos.quinipolo`/`correct_answers`, enabling the scraper (or a follow-up script) to seed new Quinipolos automatically.
-   - Open questions (blocking right now):
+   - Status: Auto-fill feature implemented - users can now fill the survey form automatically, but still need to manually submit. Full automation (auto-publishing) can be added later if needed.
+   - Open questions (for future auto-publishing):
        • Need an example Quinipolo record showing the expected structure (questions, metadata, content strings, etc.).
        • Need `correct_answers` schema: how many answers per Quinipolo, data types, scoring logic.
        • Confirm how `league_id`, `creation_date`, `end_date`, and `participants_who_answered` should be set (single league vs mixed leagues per Quinipolo?).
@@ -63,4 +107,73 @@ Plan For The Scraper Tool
        3) Implement a publishing script (`scripts/createQuinipolo.ts`) that writes the payload to Supabase (or exports SQL) filling `public.quinipolos` fields (`quinipolo`, `correct_answers`, `creation_date`, `end_date`, etc.).
        4) Define/update the correction workflow: either keep `has_been_corrected=false` until another script ingests final scores, or wire RFEN results so the scraper can fill `correct_answers`/`points` post-match.
        5) Document the end-to-end pipeline (flags, manual review, failure modes) in README and keep this plan section updated as requirements change.
+
+12. Auto-fill Modal V2 (WIP 2025-11-19)
+   - Objective: Replace the one-click auto-fill with a modal-driven workflow that lists every match in the next 7 days (all domestic leagues + Champions League) so admins can curate up to 15 games manually.
+   - Requirements:
+       • Modal appears when clicking “Auto-fill Survey”.
+       • Table shows: checkbox, league (DHM/DHF/PDM/PDF/SDM/CL), date/time, matchup, difficulty indicator, Champions League flag. Matches default to being grouped by league and can be toggled to hide/show unselected rows.
+       • Default selection uses “Moderate” preset (balanced mix per league; Champions League steals one slot from DHM, DHF, SDM when CL fixtures exist). Champions League closeness is now computed via the same Flashscore + RFEN + H2H pipeline when RFEN is enabled.
+       • Presets: Easy (favor highest closeness), Moderate (balanced), Hard (favor lowest closeness). Preset changes re-run selections but users can override manually.
+       • Per-match closeness is tracked internally; UI surfaces difficulty with color-coded chips and matching preset buttons (easy=green, moderate=amber, hard=red). Table can also be sorted by difficulty.
+       • Pleno al 15 selection happens in a second modal step after confirming the match selection (no more inline radio column).
+       • Allow fewer than 15 matches (no auto `end_date`). When 15 selected, show disclaimer that `end_date` will auto-set to earliest kickoff (still editable before submit).
+   - Backend tasks:
+       • Extend `/api/scraper/matches` payload with `leagueId`, `leagueName`, `startTime`, `closeness`, `isChampionsLeague`, and any metadata needed for presets.
+       • Return the full candidate list (not just pre-selected 15) sorted by kickoff.
+       • Compute Champions League closeness using the same pipeline as domestic leagues; when CL fixtures exist, reduce DHM/DHF/SDM quotas by one each to accommodate them.
+   - Frontend tasks:
+       • Define new match shape (e.g., `ScraperMatchV2`) plus derived difficulty buckets.
+       • Build modal UI with league-grouped table, preset buttons, selection count, hide/unhide unselected toggle, difficulty sorting, and a second step for selecting the Pleno al 15 from the chosen matches (with warnings/disclaimers).
+       • Update SurveyForm integration so modal output (ordered matches + Pleno last) populates the 15 MatchForm rows and sets/omits `end_date` based on selection count.
+   - Status: Planning in progress. Implementation will proceed once backend payload changes are in place.
+
+13. Last Week Results Feature (2025-01-XX)
+   - Objective: Add functionality to scrape last week's completed matches with results, enabling future automation of Quinipolo corrections in the frontend.
+   - Requirements:
+       • New CLI flag `--last-week` to switch from upcoming matches mode to completed matches mode
+       • Time window: last 7 days (backward-looking instead of forward-looking)
+       • Fetch completed matches with scores from RFEN (already implemented via `fetchRfenResults()`)
+       • Optionally fetch completed matches from Flashscore if available
+       • Output format: table showing Liga, Día/Hora, Local, Visitante, Resultado (homeScore - awayScore)
+       • Include team IDs for frontend integration
+       • Output JSON format for programmatic consumption
+   - Implementation steps:
+       1) Add `--last-week` flag parsing in `src/index.ts`
+       2) Extend `getWindowBounds()` to support backward-looking windows (last 7 days)
+       3) Create new function `fetchLastWeekResults()` that:
+          - Uses RFEN results (already has scores)
+          - Filters to last 7 days window
+          - Maps team names to IDs
+          - Returns matches with scores
+       4) Update `Match` type to include optional `homeScore` and `awayScore` fields
+       5) Create results table formatter (similar to existing table but with scores)
+       6) Add JSON output option for results
+   - Status: ✅ Completed
+   - Progress:
+       • 2025-01-XX: Plan created, starting implementation
+       • 2025-01-XX: Implementation completed:
+         - Added `--last-week` flag to CLI
+         - Extended `getWindowBounds()` to support backward-looking windows
+         - Created `handleLastWeekResults()` function that:
+           * Fetches completed matches from Flashscore results pages (`/resultados/`)
+           * Uses Flashscore only (RFEN removed as it duplicates Flashscore data)
+           * Filters to last 7 days window
+           * Maps team names to IDs using existing `attachTeamIds()` function
+           * Groups results by league
+         - Updated `Match` type to include optional `homeScore` and `awayScore` fields
+         - Enhanced `FlashscoreEvent` interface to include score fields
+         - Updated Flashscore parser to extract scores from data chunks (AG÷, AH÷ fields)
+         - Created `fetchFlashscoreResults()` function that fetches from `/resultados/` pages
+         - Created `printResultsTable()` function for formatted output
+         - Added JSON output for programmatic consumption with source indicator
+         - Tested successfully: fetches matches from both sources, displays table with scores, outputs JSON
+       • Implementation details:
+         - Uses Flashscore results endpoint only (RFEN removed)
+         - Flashscore: Fetches from `/resultados/` pages (Últimos Resultados section)
+         - Flashscore provides comprehensive coverage (typically 200+ completed matches)
+         - Date window: last 7 days (backward-looking from current date)
+         - Output format: table + JSON (includes `source` field: "flashscore")
+         - Team ID mapping works (some teams may not match due to name variations)
+         - Debug mode (`--debug`) shows team matching details
 

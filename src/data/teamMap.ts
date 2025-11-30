@@ -73,6 +73,31 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "9c4639c8-52c8-4012-9955-eb5b5dd77d4b",
+    "name": "Barcelona",
+    "sport": "waterpolo",
+    "aliases": [
+      "Barcelona"
+    ]
+  },
+  {
+    "id": "fddb3ec2-f0ab-452e-b517-8f9d9a875554",
+    "name": "Barceloneta",
+    "sport": "waterpolo",
+    "aliases": [
+      "Barceloneta"
+    ]
+  },
+  {
+    "id": "d3714418-d4f3-412b-ad15-b02308945550",
+    "name": "Barceloneta F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Barceloneta F",
+      "BarcelonetaF"
+    ]
+  },
+  {
     "id": "0bd4dc93-34ad-4bd1-a30c-07548ea02ee0",
     "name": "C. Las Encinas De Boadilla M",
     "sport": "waterpolo",
@@ -791,12 +816,31 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "d94c3641-ff5c-447f-8916-7dc3e87c22b9",
+    "name": "Catalunya F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Catalunya F",
+      "CatalunyaF"
+    ]
+  },
+  {
     "id": "629b949e-5382-4d26-94e8-e36f678974bb",
     "name": "Claret Askartza M",
     "sport": "waterpolo",
     "aliases": [
       "Claret Askartza M",
       "ClaretAskartzaM"
+    ]
+  },
+  {
+    "id": "1d162209-933f-4251-9ef8-e9c1649f8896",
+    "name": "Concepción F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Concepción F",
+      "Concepcion F",
+      "ConcepcionF"
     ]
   },
   {
@@ -847,6 +891,14 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "fc7f6e90-cab9-4dc8-b922-8b17ef71664f",
+    "name": "Echeyde",
+    "sport": "waterpolo",
+    "aliases": [
+      "Echeyde"
+    ]
+  },
+  {
     "id": "79d4e8e5-a94b-4f97-a9a5-da12e652b715",
     "name": "Eger F",
     "sport": "waterpolo",
@@ -862,6 +914,14 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Ekipe Orizzonte F",
       "EkipeOrizzonteF"
+    ]
+  },
+  {
+    "id": "611c35c6-5b39-40a9-b6a3-7909042fa617",
+    "name": "Elx",
+    "sport": "waterpolo",
+    "aliases": [
+      "Elx"
     ]
   },
   {
@@ -887,6 +947,32 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "b30be734-5892-421a-9839-7fd69d8cef59",
+    "name": "Granollers",
+    "sport": "waterpolo",
+    "aliases": [
+      "Granollers"
+    ]
+  },
+  {
+    "id": "4781dadd-b3a2-4dcb-b71b-c9467d7c04cc",
+    "name": "Helios",
+    "sport": "waterpolo",
+    "aliases": [
+      "Helios"
+    ]
+  },
+  {
+    "id": "96814e5d-c081-4a1f-a2cd-1d207507b50c",
+    "name": "Iruña F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Iruña F",
+      "Iruna F",
+      "IrunaF"
+    ]
+  },
+  {
     "id": "a9efcbfe-27cf-437f-9ad5-08fe6fa134a5",
     "name": "Jadran ST",
     "sport": "waterpolo",
@@ -906,6 +992,15 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "09c26541-e245-472e-bb3b-88209fa83111",
+    "name": "Leioa F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Leioa F",
+      "LeioaF"
+    ]
+  },
+  {
     "id": "2df32e52-671f-45a6-a0b3-adafb3095ca5",
     "name": "Leioa Waterpolo F",
     "sport": "waterpolo",
@@ -913,6 +1008,60 @@ export const teamMap: TeamMapEntry[] = [
       "Leioa Waterpolo F",
       "LeioaWaterpoloF",
       "Leioa F"
+    ]
+  },
+  {
+    "id": "9580171c-8a04-4ebd-9103-1c21a17828c5",
+    "name": "Málaga",
+    "sport": "waterpolo",
+    "aliases": [
+      "Málaga",
+      "Malaga"
+    ]
+  },
+  {
+    "id": "1f4c94b1-7ef2-4ebc-bd5c-846763523d43",
+    "name": "Mataró",
+    "sport": "waterpolo",
+    "aliases": [
+      "Mataró",
+      "Mataro"
+    ]
+  },
+  {
+    "id": "e369811d-d164-4afa-8a2e-3b224a0e729a",
+    "name": "Mataró F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Mataró F",
+      "Mataro F",
+      "MataroF"
+    ]
+  },
+  {
+    "id": "a1930e83-fe84-44bf-af65-319fc12f8f56",
+    "name": "Mediterrani",
+    "sport": "waterpolo",
+    "aliases": [
+      "Mediterrani"
+    ]
+  },
+  {
+    "id": "019c40fb-ddb7-476c-b7ef-116f718f7f28",
+    "name": "Molins de Rei",
+    "sport": "waterpolo",
+    "aliases": [
+      "Molins de Rei",
+      "MolinsdeRei"
+    ]
+  },
+  {
+    "id": "f8951295-52d8-4b9f-a194-da473c367765",
+    "name": "Molins de Rei F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Molins de Rei F",
+      "MolinsdeReiF"
     ]
   },
   {
@@ -991,6 +1140,14 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "25b2eaed-c567-46f8-9999-410decc1b10a",
+    "name": "Premia",
+    "sport": "waterpolo",
+    "aliases": [
+      "Premia"
+    ]
+  },
+  {
     "id": "f338c9e2-3894-426e-9295-02d89f61296c",
     "name": "Pro Recco Waterpolo",
     "sport": "waterpolo",
@@ -1015,6 +1172,15 @@ export const teamMap: TeamMapEntry[] = [
     "aliases": [
       "Rari Nantes Savona M",
       "RariNantesSavonaM"
+    ]
+  },
+  {
+    "id": "c6d628cb-9cf3-4674-8355-a4ac578b2a55",
+    "name": "Real Canoe F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Real Canoe F",
+      "RealCanoeF"
     ]
   },
   {
@@ -1051,6 +1217,15 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "29258350-36dc-49ef-ba7c-fe754e6da351",
+    "name": "Rubí",
+    "sport": "waterpolo",
+    "aliases": [
+      "Rubí",
+      "Rubi"
+    ]
+  },
+  {
     "id": "197db173-2f82-40a5-8691-c79761bdbacb",
     "name": "SAN Giljan ASC",
     "sport": "waterpolo",
@@ -1067,6 +1242,42 @@ export const teamMap: TeamMapEntry[] = [
       "San Jose Sharks - NHL",
       "San Jose Sharks NHL",
       "SanJoseSharksNHL"
+    ]
+  },
+  {
+    "id": "150d44f2-d348-4a30-8460-ebeb1f06e74a",
+    "name": "Sant Andreu",
+    "sport": "waterpolo",
+    "aliases": [
+      "Sant Andreu",
+      "SantAndreu"
+    ]
+  },
+  {
+    "id": "47466442-1ffa-4edb-90f5-6a4514eb7d2f",
+    "name": "Sant Andreu F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Sant Andreu F",
+      "SantAndreuF"
+    ]
+  },
+  {
+    "id": "c569259f-e487-44fe-838a-ed19e7fc8295",
+    "name": "Sant Feliu",
+    "sport": "waterpolo",
+    "aliases": [
+      "Sant Feliu",
+      "SantFeliu"
+    ]
+  },
+  {
+    "id": "dc433efa-05eb-4f01-bdb7-f332f60c4c44",
+    "name": "Santa Eulalia F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Santa Eulalia F",
+      "SantaEulaliaF"
     ]
   },
   {
@@ -1088,12 +1299,46 @@ export const teamMap: TeamMapEntry[] = [
     ]
   },
   {
+    "id": "d88fc875-a237-4722-b514-20bde52ed01c",
+    "name": "Terrassa",
+    "sport": "waterpolo",
+    "aliases": [
+      "Terrassa"
+    ]
+  },
+  {
+    "id": "8dcb8deb-8f19-42d4-8770-1f113b0794bc",
+    "name": "Terrassa F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Terrassa F",
+      "TerrassaF"
+    ]
+  },
+  {
     "id": "5d6fc33c-aa52-46f9-87e7-ecfe72220315",
     "name": "Trieste F",
     "sport": "waterpolo",
     "aliases": [
       "Trieste F",
       "TriesteF"
+    ]
+  },
+  {
+    "id": "0150879a-7571-427b-9bb2-c43bff9a854b",
+    "name": "Turia",
+    "sport": "waterpolo",
+    "aliases": [
+      "Turia"
+    ]
+  },
+  {
+    "id": "e5ac587a-1370-467e-83ee-0d576d03d639",
+    "name": "Turia F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Turia F",
+      "TuriaF"
     ]
   },
   {
@@ -1147,6 +1392,15 @@ export const teamMap: TeamMapEntry[] = [
       "URBAT IKE",
       "URBATIKE",
       "Urbat M"
+    ]
+  },
+  {
+    "id": "d1935573-469c-4a97-875b-c707f1ce7735",
+    "name": "Vallirana F",
+    "sport": "waterpolo",
+    "aliases": [
+      "Vallirana F",
+      "ValliranaF"
     ]
   },
   {

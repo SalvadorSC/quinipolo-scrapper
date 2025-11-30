@@ -1,7 +1,14 @@
 import { format } from "date-fns";
-import { fetchFlashscoreMatches } from "./clients/flashscore";
+import {
+  fetchFlashscoreMatches,
+  fetchFlashscoreResults,
+} from "./clients/flashscore";
 import { fetchChampionsLeagueEvents } from "./clients/championsLeague";
-import { fetchRfenMatches, fetchRfenResults } from "./clients/rfen";
+import {
+  fetchRfenMatches,
+  fetchRfenResults,
+  CompletedMatch,
+} from "./clients/rfen";
 import { fetchFlashscoreHeadToHeadScores } from "./clients/flashscoreHeadToHead";
 import { leagues, quinipoloApiUrl } from "./config";
 import { teamMap } from "./data/teamMap";
@@ -28,9 +35,215 @@ import {
 } from "./utils/headToHead";
 import { buildQuinipoloPayload } from "./utils/quinipoloBuilder";
 
+async function handleAllMatches(debugMode: boolean) {
+  console.info("Fetching all matches (upcoming and completed)...");
+
+  // Fetch both upcoming and completed matches
+  const [flashMatches, rfenMatches, flashscoreResults, rfenResults] =
+    await Promise.all([
+      fetchFlashscoreMatches().catch((err) => {
+        console.error("Flashscore matches fetch failed:", err.message);
+        return [];
+      }),
+      fetchRfenMatches().catch((err) => {
+        console.error("RFEN matches fetch failed:", err.message);
+        return [];
+      }),
+      fetchFlashscoreResults().catch((err) => {
+        console.error("Flashscore results fetch failed:", err.message);
+        return [];
+      }),
+      fetchRfenResults().catch((err) => {
+        console.error("RFEN results fetch failed:", err.message);
+        return [];
+      }),
+    ]);
+
+  console.info(
+    `Fetched counts -> Upcoming: Flashscore ${flashMatches.length}, RFEN ${rfenMatches.length} | Completed: Flashscore ${flashscoreResults.length}, RFEN ${rfenResults.length}`
+  );
+
+  // Convert CompletedMatch[] to Match[] by adding leagueName
+  const rfenResultsAsMatches: Match[] = rfenResults.map((result) => {
+    const league = leagues.find((l) => l.id === result.leagueId);
+    return {
+      ...result,
+      leagueName: league?.name ?? result.leagueId,
+    };
+  });
+
+  // Combine all matches
+  const allMatches: Match[] = [
+    ...flashMatches,
+    ...rfenMatches,
+    ...flashscoreResults,
+    ...rfenResultsAsMatches,
+  ];
+
+  // Create a map to deduplicate matches (prefer completed over upcoming)
+  // Key: `${leagueId}:${homeTeam}:${awayTeam}:${startTime}`
+  const matchMap = new Map<string, Match>();
+
+  for (const match of allMatches) {
+    const key = `${match.leagueId}:${match.homeTeam}:${match.awayTeam}:${match.startTime}`;
+    const existing = matchMap.get(key);
+
+    // Prefer completed matches (those with scores) over upcoming ones
+    if (
+      !existing ||
+      (match.homeScore !== undefined && match.awayScore !== undefined)
+    ) {
+      matchMap.set(key, match);
+    }
+  }
+
+  const uniqueMatches = Array.from(matchMap.values());
+  console.info(
+    ` -> ${uniqueMatches.length} unique matches after deduplication`
+  );
+
+  // Attach team IDs
+  attachTeamIds(uniqueMatches, debugMode);
+
+  // Group by league and sort by date
+  const matchesByLeague: Record<string, Match[]> = {};
+  for (const league of leagues) {
+    const leagueMatches = uniqueMatches.filter((m) => m.leagueId === league.id);
+    if (leagueMatches.length > 0) {
+      matchesByLeague[league.id] = leagueMatches.sort(
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+      );
+    }
+  }
+
+  // Print all matches table
+  printAllMatchesTable(matchesByLeague, debugMode);
+}
+
+async function handleLastWeekResults(
+  start: Date,
+  end: Date,
+  debugMode: boolean
+) {
+  console.info(
+    `Fetching completed matches from last 7 days (${format(
+      start,
+      "dd/LL/yyyy"
+    )} to ${format(end, "dd/LL/yyyy")})...`
+  );
+
+  // Fetch completed matches from Flashscore results pages
+  const flashscoreResults = await fetchFlashscoreResults().catch((err) => {
+    console.error("Flashscore results fetch failed:", err.message);
+    return [];
+  });
+
+  console.info(
+    `Fetched ${flashscoreResults.length} completed matches from Flashscore`
+  );
+
+  // Filter to last 7 days window
+  const matchesInWindow = flashscoreResults.filter((match) =>
+    isWithinWindow(match.startTime, start, end)
+  );
+
+  console.info(
+    ` -> ${matchesInWindow.length} matches within last 7-day window`
+  );
+
+  // Attach team IDs
+  attachTeamIds(matchesInWindow, debugMode);
+
+  // Group by league
+  const resultsByLeague: Record<string, Match[]> = {};
+  for (const league of leagues) {
+    const leagueMatches = matchesInWindow.filter(
+      (m) => m.leagueId === league.id
+    );
+    if (leagueMatches.length > 0) {
+      resultsByLeague[league.id] = leagueMatches.sort(
+        (a, b) =>
+          new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+      );
+    }
+  }
+
+  // Print results table
+  printResultsTable(resultsByLeague, debugMode);
+
+  // Print JSON output
+  console.log("\nJSON output (for programmatic consumption):");
+  const jsonOutput = Object.values(resultsByLeague)
+    .flat()
+    .map((match) => ({
+      leagueId: match.leagueId,
+      leagueName: match.leagueName,
+      homeTeam: match.homeTeam,
+      awayTeam: match.awayTeam,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+      startTime: match.startTime,
+      homeScore: match.homeScore,
+      awayScore: match.awayScore,
+      homeRegulationScore: match.homeRegulationScore,
+      awayRegulationScore: match.awayRegulationScore,
+      status: match.status,
+      wentToPenalties: match.wentToPenalties,
+      outcome: getMatchOutcome(match),
+      sourceUrl: match.sourceUrl,
+      source: "flashscore",
+    }));
+  console.log(JSON.stringify(jsonOutput, null, 2));
+}
+
+function printHelp() {
+  console.log(`
+Quinipolo Scraper - CLI utility for collecting water polo fixtures
+
+Usage:
+  npm run scrape [options]
+
+Commands:
+  --help, -h                    Show this help message
+  --all                         Show all matches found (upcoming and completed)
+  --last-week                   Fetch completed matches from last 7 days with results
+  --with-discarded              Show discarded matches in addition to selected ones
+  --debug                       Show extra matching details and team ID diagnostics
+  --easy                        Enable easy mode (swaps one pick per league for a higher gap match)
+  --quinipolo <league_id>       Preview Quinipolo payload for the specified league UUID
+  --post-quinipolo              POST the Quinipolo payload to the API (requires --quinipolo)
+  --quinipolo-token <token>     Authentication token for posting (or use QUINIPOLO_TOKEN env var)
+
+Examples:
+  npm run scrape                                    # Default: fetch and select matches for next 7 days
+  npm run scrape -- --all                           # Show all matches (upcoming and completed)
+  npm run scrape -- --last-week                     # Get last week's completed matches with results
+  npm run scrape -- --debug                         # Show detailed matching information
+  npm run scrape -- --with-discarded                # Show both selected and discarded matches
+  npm run scrape -- --easy                          # Enable easy mode
+  npm run scrape -- --quinipolo <uuid>              # Preview Quinipolo payload
+  npm run scrape -- --quinipolo <uuid> --post-quinipolo --quinipolo-token <token>  # Preview and POST
+
+Environment Variables:
+  QUINIPOLO_TOKEN                Authentication token for posting Quinipolo payloads
+
+For more information, see README.md
+`);
+}
+
 async function main() {
-  const { start, end } = getWindowBounds();
   const args = process.argv.slice(2);
+
+  // Check for help flag
+  if (args.includes("--help") || args.includes("-h")) {
+    printHelp();
+    return;
+  }
+
+  const allMode = args.includes("--all");
+  const lastWeekMode = args.includes("--last-week");
+  const { start, end } = getWindowBounds(new Date(), lastWeekMode);
   const showDiscarded = args.includes("--with-discarded");
   const debugMode = args.includes("--debug");
   const easyMode = args.includes("--easy");
@@ -38,6 +251,16 @@ async function main() {
   const postQuinipolo = args.includes("--post-quinipolo");
   const quinipoloToken =
     getFlagValue(args, "--quinipolo-token") ?? process.env.QUINIPOLO_TOKEN;
+
+  if (allMode) {
+    await handleAllMatches(debugMode);
+    return;
+  }
+
+  if (lastWeekMode) {
+    await handleLastWeekResults(start, end, debugMode);
+    return;
+  }
   const [flashMatches, rfenMatches, championsLeague, completedResults] =
     await Promise.all([
       fetchFlashscoreMatches().catch((err) => {
@@ -177,6 +400,182 @@ function computeClosenessScore(
   }
 
   return Number.POSITIVE_INFINITY;
+}
+
+function printAllMatchesTable(
+  matchesByLeague: Record<string, Match[]>,
+  debugMode: boolean
+) {
+  const allMatches = Object.values(matchesByLeague).flat();
+  if (allMatches.length === 0) {
+    console.warn("No matches found.");
+    return;
+  }
+
+  const rows = allMatches.map((match) => buildAllMatchesRow(match, debugMode));
+  console.log("\nAll Matches (upcoming and completed):");
+  console.table(rows);
+
+  // Print summary by league
+  console.log("\nSummary by league:");
+  for (const league of leagues) {
+    const leagueMatches = matchesByLeague[league.id] ?? [];
+    if (leagueMatches.length > 0) {
+      const completed = leagueMatches.filter(
+        (m) => m.homeScore !== undefined && m.awayScore !== undefined
+      ).length;
+      const upcoming = leagueMatches.length - completed;
+      console.log(
+        `  ${league.name}: ${leagueMatches.length} match(es) (${completed} completed, ${upcoming} upcoming)`
+      );
+    }
+  }
+}
+
+function buildAllMatchesRow(match: Match, debugMode: boolean) {
+  const localDb = getTeamNameById(match.homeTeamId) ?? match.homeTeam;
+  const visitorDb = getTeamNameById(match.awayTeamId) ?? match.awayTeam;
+  const isCompleted =
+    match.homeScore !== undefined && match.awayScore !== undefined;
+  const score = isCompleted
+    ? `${match.homeScore} - ${match.awayScore}`
+    : "Upcoming";
+  const status = isCompleted ? match.status || "FT" : "Scheduled";
+  const penaltiesColumn =
+    isCompleted && (match.wentToPenalties || match.status === "PEN")
+      ? "Yes"
+      : isCompleted
+      ? "No"
+      : "—";
+
+  const row: Record<string, string> = {
+    Liga: match.leagueId,
+    "Día/Hora": format(new Date(match.startTime), "dd/LL HH:mm"),
+    Local: localDb,
+    Visitante: visitorDb,
+    Resultado: score,
+    Estado: status,
+    Penalties: penaltiesColumn,
+  };
+
+  if (isCompleted) {
+    row.Outcome = getMatchOutcome(match);
+  }
+
+  if (debugMode) {
+    row["Local (Source)"] = match.homeTeam;
+    row["Local ID"] = match.homeTeamId ?? "—";
+    row["Visitante (Source)"] = match.awayTeam;
+    row["Visitante ID"] = match.awayTeamId ?? "—";
+  }
+
+  return row;
+}
+
+function printResultsTable(
+  resultsByLeague: Record<string, Match[]>,
+  debugMode: boolean
+) {
+  const allMatches = Object.values(resultsByLeague).flat();
+  if (allMatches.length === 0) {
+    console.warn("No completed matches found in the last 7 days.");
+    return;
+  }
+
+  const rows = allMatches.map((match) => buildResultsRow(match, debugMode));
+  console.log("\nLast Week Results (completed matches):");
+  console.table(rows);
+
+  // Print summary by league
+  console.log("\nSummary by league:");
+  for (const league of leagues) {
+    const leagueMatches = resultsByLeague[league.id] ?? [];
+    if (leagueMatches.length > 0) {
+      console.log(`  ${league.name}: ${leagueMatches.length} match(es)`);
+    }
+  }
+}
+
+/**
+ * Determines the match outcome based on scores, status, and penalty indicators
+ * Returns: "Tie" if scores are equal and match didn't go to penalties,
+ *          "Tie (PEN)" if regulation scores were equal and match went to penalties,
+ *          winner team name if home/away wins (including penalty shootouts),
+ *          or "N/A" if scores are missing
+ */
+function getMatchOutcome(match: Match): string {
+  if (match.homeScore === undefined || match.awayScore === undefined) {
+    return "N/A";
+  }
+
+  const homeTeamName = getTeamNameById(match.homeTeamId) ?? match.homeTeam;
+  const awayTeamName = getTeamNameById(match.awayTeamId) ?? match.awayTeam;
+
+  // Check if match went to penalties (via HTML "Tras pen." indicator or status)
+  const wentToPenalties = match.wentToPenalties || match.status === "PEN";
+
+  // If match went to penalties, check regulation scores to determine if it was a tie
+  if (
+    wentToPenalties &&
+    match.homeRegulationScore !== undefined &&
+    match.awayRegulationScore !== undefined
+  ) {
+    // Regulation scores are available - use them to determine if it was a tie
+    if (match.homeRegulationScore === match.awayRegulationScore) {
+      return "Tie (PEN)";
+    }
+    // Regulation scores were not equal, so it wasn't a tie (unusual but possible)
+    // The final score after penalties determines the winner
+    return match.homeScore > match.awayScore ? homeTeamName : awayTeamName;
+  }
+
+  // No regulation scores available - use final scores
+  // If scores are equal
+  if (match.homeScore === match.awayScore) {
+    // If match went to penalties, it was a tie in regulation/extra time
+    if (wentToPenalties) {
+      return "Tie (PEN)";
+    }
+    // Regular tie
+    return "Tie";
+  }
+
+  // Scores are not equal - determine winner
+  // If match went to penalties, the higher score won via penalty shootout
+  // Otherwise, it's a regular win
+  return match.homeScore > match.awayScore ? homeTeamName : awayTeamName;
+}
+
+function buildResultsRow(match: Match, debugMode: boolean) {
+  const localDb = getTeamNameById(match.homeTeamId) ?? match.homeTeam;
+  const visitorDb = getTeamNameById(match.awayTeamId) ?? match.awayTeam;
+  const score =
+    match.homeScore !== undefined && match.awayScore !== undefined
+      ? `${match.homeScore} - ${match.awayScore}`
+      : "N/A";
+
+  // Determine if match went to penalties
+  const wentToPenalties = match.wentToPenalties || match.status === "PEN";
+  const penaltiesColumn = wentToPenalties ? "Yes" : "No";
+
+  const row: Record<string, string> = {
+    Liga: match.leagueId,
+    "Día/Hora": format(new Date(match.startTime), "dd/LL HH:mm"),
+    Local: localDb,
+    Visitante: visitorDb,
+    Resultado: score,
+    Penalties: penaltiesColumn,
+    Outcome: getMatchOutcome(match),
+  };
+
+  if (debugMode) {
+    row["Local (RFEN)"] = match.homeTeam;
+    row["Local ID"] = match.homeTeamId ?? "—";
+    row["Visitante (RFEN)"] = match.awayTeam;
+    row["Visitante ID"] = match.awayTeamId ?? "—";
+  }
+
+  return row;
 }
 
 function printTable(
@@ -364,27 +763,37 @@ function printMedian(entries: RankedMatch[]) {
 function attachTeamIds(matches: Match[], debugMode: boolean) {
   const warned = new Set<string>();
   matches.forEach((match) => {
+    const isChampionsLeague =
+      match.leagueId === "CL" || match.leagueId === "CLF";
     if (!match.homeTeamId) {
-      const thresholds = getConfidenceThresholds(match.homeTeam);
+      const thresholds = getConfidenceThresholds(
+        match.homeTeam,
+        isChampionsLeague
+      );
       const homeId = findTeamId(
         match.homeTeam,
         `${match.leagueId}:home:${match.homeTeam}`,
         thresholds,
         warned,
-        debugMode
+        debugMode,
+        isChampionsLeague
       );
       if (homeId !== undefined) {
         match.homeTeamId = homeId;
       }
     }
     if (!match.awayTeamId) {
-      const thresholds = getConfidenceThresholds(match.awayTeam);
+      const thresholds = getConfidenceThresholds(
+        match.awayTeam,
+        isChampionsLeague
+      );
       const awayId = findTeamId(
         match.awayTeam,
         `${match.leagueId}:away:${match.awayTeam}`,
         thresholds,
         warned,
-        debugMode
+        debugMode,
+        isChampionsLeague
       );
       if (awayId !== undefined) {
         match.awayTeamId = awayId;
@@ -398,15 +807,17 @@ function findTeamId(
   key: string,
   thresholds: { confident: number; low: number },
   warned: Set<string>,
-  debugMode: boolean
+  debugMode: boolean,
+  isChampionsLeague = false
 ): string | null | undefined {
   const diagnostics = getMatchDiagnostics(name);
   const result = diagnostics?.best;
 
   if (!result) {
     logOnce(warned, `${key}:missing`, debugMode, () => {
+      const context = isChampionsLeague ? " (Champions League)" : "";
       console.warn(
-        `No Supabase team candidates for "${name}". Consider adding an alias.`
+        `No Supabase team candidates for "${name}"${context}. Consider adding an alias.`
       );
     });
     return undefined;
@@ -417,8 +828,9 @@ function findTeamId(
   }
 
   logOnce(warned, `${key}:low`, debugMode, () => {
+    const context = isChampionsLeague ? " (Champions League)" : "";
     console.warn(
-      `Low-confidence match for "${name}" -> ${describeCandidate(
+      `Low-confidence match${context} for "${name}" -> ${describeCandidate(
         result
       )}. Suggestions: ${describeSuggestions(result.suggestions)}`
     );
@@ -429,8 +841,9 @@ function findTeamId(
   }
 
   logOnce(warned, `${key}:reject`, debugMode, () => {
+    const context = isChampionsLeague ? " (Champions League)" : "";
     console.warn(
-      `No ID assigned for "${name}". Closest candidate: ${describeCandidate(
+      `No ID assigned${context} for "${name}". Closest candidate: ${describeCandidate(
         result
       )}. Suggestions: ${describeSuggestions(result.suggestions)}`
     );
@@ -439,8 +852,25 @@ function findTeamId(
   return null;
 }
 
-function getConfidenceThresholds(name: string) {
+function getConfidenceThresholds(name: string, isChampionsLeague = false) {
   const length = name.replace(/[^a-z0-9]/gi, "").length;
+
+  // For Champions League matches, use more lenient thresholds (~12-15% reduction)
+  // This helps match international teams that may have different naming conventions
+  if (isChampionsLeague) {
+    if (length >= 12) {
+      return { confident: 0.8, low: 0.65 };
+    }
+    if (length >= 9) {
+      return { confident: 0.76, low: 0.62 };
+    }
+    if (length >= 6) {
+      return { confident: 0.72, low: 0.58 };
+    }
+    return { confident: 0.68, low: 0.52 };
+  }
+
+  // Original thresholds for domestic matches
   if (length >= 12) {
     return { confident: 0.92, low: 0.75 };
   }

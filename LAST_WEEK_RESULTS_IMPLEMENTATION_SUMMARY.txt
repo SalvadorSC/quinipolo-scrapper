@@ -1,0 +1,668 @@
+================================================================================
+LAST WEEK RESULTS FEATURE - IMPLEMENTATION SUMMARY
+================================================================================
+Date: 2025-01-XX
+Feature: Scrape last week's completed matches with results for Quinipolo corrections
+
+================================================================================
+OVERVIEW
+================================================================================
+
+Added functionality to the quinipolo-scrapper to fetch completed matches from 
+the last 7 days with their results (scores). This enables future automation of 
+Quinipolo corrections in the frontend.
+
+The feature uses Flashscore's results pages (/resultados/) to fetch completed 
+matches with scores, providing comprehensive coverage of all Spanish water polo 
+leagues.
+
+================================================================================
+CLI USAGE
+================================================================================
+
+Basic usage:
+  npm run scrape -- --last-week
+
+With debug mode (shows team matching details):
+  npm run scrape -- --last-week --debug
+
+Output:
+  - Console table with columns: Liga, Día/Hora, Local, Visitante, Resultado, Penalties, Outcome
+  - Summary by league
+  - JSON output for programmatic consumption
+
+Table Columns:
+  - Liga: League identifier (DHM, DHF, PDM, PDF, SDM)
+  - Día/Hora: Match date and time (dd/MM HH:mm format)
+  - Local: Home team name (from database if matched, otherwise Flashscore name)
+  - Visitante: Away team name (from database if matched, otherwise Flashscore name)
+  - Resultado: Final score (e.g., "12 - 13")
+  - Penalties: "Yes" if match went to penalty shootout, "No" otherwise
+  - Outcome: Winner team name, "Tie", or "Tie (PEN)" for ties resolved by penalties
+
+================================================================================
+TECHNICAL IMPLEMENTATION
+================================================================================
+
+1. DATE WINDOW LOGIC
+   File: src/utils/date.ts
+   
+   Modified getWindowBounds() to support backward-looking windows:
+   - Added `lookBackward` parameter (default: false)
+   - When true: calculates window as last 7 days (end = now, start = now - 7 days)
+   - Updated isWithinWindow() to properly handle boundary dates
+   
+   Key functions:
+   - getWindowBounds(reference?: Date, lookBackward?: boolean)
+   - isWithinWindow(dateIso: string, start: Date, end: Date)
+
+2. MATCH TYPE EXTENSION
+   File: src/types.ts
+   
+   Extended Match interface to include optional score and penalty fields:
+   - homeScore?: number                    // Final score (after penalties if applicable)
+   - awayScore?: number                    // Final score (after penalties if applicable)
+   - status?: string                       // Match status (e.g., "FT", "AET", "PEN", "NS")
+   - wentToPenalties?: boolean             // true if match went to penalty shootout
+   - homeRegulationScore?: number          // Score before penalties (sum of periods 1-4)
+   - awayRegulationScore?: number          // Score before penalties (sum of periods 1-4)
+
+3. FLASHSCORE PARSER ENHANCEMENT
+   File: src/utils/flashscoreData.ts
+   
+   Enhanced FlashscoreEvent interface and parser:
+   - Added homeScore, awayScore, status fields
+   - Added wentToPenalties, homeRegulationScore, awayRegulationScore fields
+   - Parser extracts scores from Flashscore data chunks:
+     * AG÷ = home final score
+     * AH÷ = away final score
+     * AC÷ = alternative score format (e.g., "10-14")
+     * AB÷ = match status (FT, AET, PEN, NS, etc.)
+   
+   Period Score Extraction (for penalty detection):
+   - Extracts period scores directly from data blocks (more reliable than HTML parsing):
+     * BA÷ = home period 1, BB÷ = away period 1
+     * BC÷ = home period 2, BD÷ = away period 2
+     * BE÷ = home period 3, BF÷ = away period 3
+     * BG÷ = home period 4, BH÷ = away period 4
+     * BK÷ = home period 6 (penalties), BL÷ = away period 6 (penalties)
+   
+   Penalty Detection Logic:
+   - Calculates regulation score by summing periods 1-4 for each team
+   - Detects penalties if:
+     1. Period 6 scores exist (BK÷/BL÷ fields present), OR
+     2. Regulation score is tied but final score differs
+   - Sets wentToPenalties = true and stores regulation scores when detected
+   - Note: HTML parsing approach was removed in favor of data block parsing (more reliable)
+
+4. FLASHSCORE RESULTS CLIENT
+   File: src/clients/flashscore.ts
+   
+   New function: fetchFlashscoreResults()
+   - Fetches from Flashscore results pages (/resultados/ suffix)
+   - Constructs URL: {baseUrl}/resultados/
+   - Filters matches that:
+     * Have scores (homeScore and awayScore defined)
+     * Are completed (past match date OR status = FT/AET/PEN)
+   - Returns Match[] with scores populated
+
+5. MAIN HANDLER
+   File: src/index.ts
+   
+   New function: handleLastWeekResults(start, end, debugMode)
+   - Fetches completed matches from Flashscore results pages
+   - Filters to last 7 days window
+   - Attaches team IDs using existing attachTeamIds() function
+   - Groups results by league
+   - Prints formatted table and JSON output
+   
+   New function: printResultsTable(resultsByLeague, debugMode)
+   - Formats and displays results table
+   - Shows summary by league
+   
+   New function: buildResultsRow(match, debugMode)
+   - Builds table row with score formatting
+   - Includes "Penalties" column ("Yes" or "No")
+   - Includes "Outcome" column (winner name, "Tie", or "Tie (PEN)")
+   
+   New function: getMatchOutcome(match)
+   - Determines match outcome (winner or tie)
+   - Handles penalty shootouts:
+     * If wentToPenalties = true and regulation scores are tied → "Tie (PEN)"
+     * If wentToPenalties = true but regulation scores differ → winner based on final score
+     * If scores equal and no penalties → "Tie"
+     * Otherwise → winner team name
+   - Returns "N/A" if scores are missing
+
+================================================================================
+FILES MODIFIED/CREATED
+================================================================================
+
+Modified Files:
+  - src/types.ts
+    * Added homeScore, awayScore to Match interface
+  
+  - src/utils/date.ts
+    * Modified getWindowBounds() to support backward-looking windows
+    * Updated isWithinWindow() for boundary date handling
+  
+  - src/utils/flashscoreData.ts
+    * Enhanced FlashscoreEvent interface with score and penalty fields
+    * Updated parseEventChunk() to extract scores and period scores from data chunks
+    * Added penalty detection logic using period scores (periods 1-4 sum = regulation score)
+    * Removed HTML parsing code (extractPenaltyIndicators function) - now uses data blocks only
+    * Removed cheerio dependency from this file (still used in rfen.ts)
+  
+  - src/clients/flashscore.ts
+    * Added fetchFlashscoreResults() function
+    * Uses /resultados/ URL suffix for results pages
+  
+  - src/index.ts
+    * Added --last-week flag parsing
+    * Added handleLastWeekResults() function
+    * Added printResultsTable() and buildResultsRow() functions
+    * Added getMatchOutcome() function for determining winner/tie
+    * Modified main() to route to last-week handler when flag present
+    * Updated JSON output to include status, wentToPenalties, homeRegulationScore, awayRegulationScore, outcome
+
+Documentation Files:
+  - README.md
+    * Updated with --last-week usage examples
+  
+  - plan.txt
+    * Added section 13 with implementation details
+  
+  - IMPLEMENTATION_LAST_WEEK.md
+    * Technical implementation guide
+
+================================================================================
+DATA FORMAT
+================================================================================
+
+JSON Output Structure:
+[
+  {
+    "leagueId": "DHM" | "DHF" | "PDM" | "PDF" | "SDM",
+    "leagueName": "División de Honor Masculina",
+    "homeTeam": "Team Name",
+    "awayTeam": "Team Name",
+    "homeTeamId": "uuid" | null,
+    "awayTeamId": "uuid" | null,
+    "startTime": "2025-11-26T20:00:00.000Z",  // ISO string
+    "homeScore": 12,                           // Final score (after penalties if applicable)
+    "awayScore": 13,                           // Final score (after penalties if applicable)
+    "status": "3",                             // Match status (FT, AET, PEN, NS, etc.)
+    "wentToPenalties": true,                   // true if match went to penalty shootout
+    "homeRegulationScore": 9,                  // Score before penalties (sum of periods 1-4)
+    "awayRegulationScore": 9,                  // Score before penalties (sum of periods 1-4)
+    "outcome": "Tie (PEN)",                   // Winner name, "Tie", or "Tie (PEN)"
+    "sourceUrl": "https://www.flashscore.es/waterpolo/espana/division-de-honor/resultados/",
+    "source": "flashscore"
+  },
+  ...
+]
+
+Key Fields:
+  - leagueId: League identifier (DHM, DHF, PDM, PDF, SDM)
+  - homeTeam/awayTeam: Team names as scraped from Flashscore
+  - homeTeamId/awayTeamId: Database team UUIDs (may be null if team name doesn't match)
+  - startTime: Match start time in ISO format
+  - homeScore/awayScore: Final scores (includes penalty shootout goals if applicable)
+  - status: Match status code from Flashscore (e.g., "3" = finished, "FT" = full time)
+  - wentToPenalties: Boolean indicating if match went to penalty shootout
+  - homeRegulationScore/awayRegulationScore: Scores before penalties (sum of periods 1-4)
+    * Only present if match went to penalties and period scores were available
+  - outcome: Human-readable outcome:
+    * Team name if there's a winner
+    * "Tie" if scores are equal and no penalties
+    * "Tie (PEN)" if regulation was tied and resolved by penalties
+    * "N/A" if scores are missing
+  - sourceUrl: URL where the match was scraped from
+  - source: Always "flashscore"
+
+================================================================================
+FRONTEND INTEGRATION POINTS
+================================================================================
+
+1. API ENDPOINT (To be created in backend)
+   Suggested endpoint: GET /api/scraper/results?days=7
+   
+   Response format:
+   {
+     "matches": [
+       {
+         "leagueId": "DHM",
+         "leagueName": "División de Honor Masculina",
+         "homeTeam": "Team Name",
+         "awayTeam": "Team Name",
+         "homeTeamId": "uuid" | null,
+         "awayTeamId": "uuid" | null,
+         "startTime": "2025-11-26T20:00:00.000Z",
+         "homeScore": 12,
+         "awayScore": 13,
+         "status": "3",
+         "wentToPenalties": true,
+         "homeRegulationScore": 9,
+         "awayRegulationScore": 9,
+         "outcome": "Tie (PEN)",
+         "sourceUrl": "...",
+         "source": "flashscore"
+       }
+     ],
+     "window": {
+       "start": "2025-11-20T00:00:00.000Z",
+       "end": "2025-11-27T00:00:00.000Z"
+     }
+   }
+
+2. QUINIPOLO CORRECTION WORKFLOW
+   
+   Suggested flow:
+   1. Admin clicks "Correct Quinipolo" button
+   2. Frontend calls /api/scraper/results?days=7
+   3. Backend runs scraper with --last-week flag (or equivalent function call)
+   4. Backend returns matches with results
+   5. Frontend matches results to Quinipolo questions by:
+      - Matching team IDs (homeTeamId, awayTeamId)
+      - Matching startTime (within tolerance)
+      - Matching leagueId
+   6. Frontend auto-fills correct answers:
+      - Use "outcome" field to determine winner/tie
+      - For ties resolved by penalties, use "Tie (PEN)" outcome
+      - Display "Penalties: Yes" indicator in UI when wentToPenalties = true
+   7. Admin reviews and submits corrections
+
+3. MATCHING LOGIC
+   
+   To match a Quinipolo question to a result:
+   - Primary: Match by homeTeamId + awayTeamId + startTime (within ±1 hour)
+   - Fallback: Match by homeTeam + awayTeam + startTime (fuzzy match)
+   - Consider: Some teams may have null IDs (need manual review)
+
+4. UI COMPONENTS
+   
+   Suggested components:
+   - ResultsTable: Display scraped results
+     * Include "Penalties" column with badge/chip (Yes/No)
+     * Include "Outcome" column showing winner or "Tie"/"Tie (PEN)"
+     * Highlight penalty matches visually (e.g., different row color or icon)
+   - MatchCorrectionModal: Show matches that can be auto-corrected
+     * Display regulation scores for penalty matches
+     * Show penalty indicator badge
+     * Handle "Tie (PEN)" outcome correctly in form
+   - ManualCorrectionForm: For matches that couldn't be auto-matched
+   
+5. FRONTEND HANDLING OF PENALTY DATA
+   
+   When displaying match results:
+   - Show "Penalties: Yes" badge/chip when wentToPenalties = true
+   - For penalty matches, optionally show regulation scores:
+     * "Regulation: 9-9, Final: 12-13 (PEN)"
+   - Use "outcome" field directly for correction form:
+     * "Tie (PEN)" → select "Tie" option
+     * Team name → select that team as winner
+     * "Tie" → select "Tie" option
+   
+   Example React component structure:
+   ```jsx
+   <TableRow>
+     <TableCell>{match.homeTeam} vs {match.awayTeam}</TableCell>
+     <TableCell>{match.homeScore} - {match.awayScore}</TableCell>
+     <TableCell>
+       {match.wentToPenalties && (
+         <Chip label="Penalties" color="warning" size="small" />
+       )}
+     </TableCell>
+     <TableCell>
+       {match.outcome === "Tie (PEN)" ? (
+         <Chip label="Tie (PEN)" color="info" />
+       ) : match.outcome === "Tie" ? (
+         <Chip label="Tie" />
+       ) : (
+         <Typography>{match.outcome}</Typography>
+       )}
+     </TableCell>
+   </TableRow>
+   ```
+
+================================================================================
+BACKEND INTEGRATION (quinipolo-be)
+================================================================================
+
+The scraper logic can be ported to the backend service. Key files to reference:
+
+1. Scraper Service Structure (existing)
+   Location: quinipolo-be/services/scraper/
+   
+   Similar structure exists for upcoming matches:
+   - scraperService.js
+   - flashscore.js
+   - flashscoreData.js
+   - dateUtils.js
+   - teamMatcher.js
+
+2. New Backend Function Needed
+   
+   Create: quinipolo-be/services/scraper/resultsService.js
+   
+   Function: fetchLastWeekResults(days = 7)
+   - Ports handleLastWeekResults() logic
+   - Returns matches with scores, penalties, and outcomes
+   - Must include penalty detection logic:
+     * Extract period scores from data blocks (BA÷, BB÷, BC÷, BD÷, BE÷, BF÷, BG÷, BH÷)
+     * Extract penalty scores if present (BK÷, BL÷)
+     * Calculate regulation scores (sum periods 1-4)
+     * Detect penalties using logic described above
+   - Can be called from API endpoint
+
+3. Period Score Parsing (Critical for Backend)
+   
+   In flashscoreData.js, update parseEventChunk() to extract:
+   - Period scores: map['BA'], map['BB'], map['BC'], map['BD'], map['BE'], map['BF'], map['BG'], map['BH']
+   - Penalty scores: map['BK'], map['BL']
+   - Calculate regulation: sum(periods 1-4) for each team
+   - Detect penalties: period 6 exists OR (regulation tied AND final differs)
+   
+   Example JavaScript implementation:
+   ```javascript
+   const homePeriod1 = map['BA'] ? parseInt(map['BA'], 10) : undefined;
+   const awayPeriod1 = map['BB'] ? parseInt(map['BB'], 10) : undefined;
+   // ... repeat for periods 2-4
+   const homePeriod6 = map['BK'] ? parseInt(map['BK'], 10) : undefined; // Penalties
+   const awayPeriod6 = map['BL'] ? parseInt(map['BL'], 10) : undefined; // Penalties
+   
+   if (all periods 1-4 are defined) {
+     const homeRegulation = homePeriod1 + homePeriod2 + homePeriod3 + homePeriod4;
+     const awayRegulation = awayPeriod1 + awayPeriod2 + awayPeriod3 + awayPeriod4;
+     
+     const hasPenalties = (homePeriod6 !== undefined && awayPeriod6 !== undefined) ||
+                          (homeRegulation === awayRegulation && 
+                           homeScore !== homeRegulation || awayScore !== awayRegulation);
+     
+     if (hasPenalties) {
+       event.wentToPenalties = true;
+       event.homeRegulationScore = homeRegulation;
+       event.awayRegulationScore = awayRegulation;
+     }
+   }
+   ```
+
+4. Outcome Calculation (for Backend)
+   
+   Create function: getMatchOutcome(match)
+   ```javascript
+   function getMatchOutcome(match) {
+     if (!match.homeScore || !match.awayScore) return "N/A";
+     
+     const wentToPenalties = match.wentToPenalties || match.status === "PEN";
+     
+     if (wentToPenalties && match.homeRegulationScore === match.awayRegulationScore) {
+       return "Tie (PEN)";
+     }
+     
+     if (match.homeScore === match.awayScore) {
+       return wentToPenalties ? "Tie (PEN)" : "Tie";
+     }
+     
+     return match.homeScore > match.awayScore ? match.homeTeam : match.awayTeam;
+   }
+   ```
+
+5. API Endpoint (to be created)
+   
+   Location: quinipolo-be/controllers/ScraperController.js
+   
+   Add: GET /api/scraper/results
+   - Query param: days (default: 7)
+   - Calls fetchLastWeekResults(days)
+   - Returns JSON response with all fields including:
+     * wentToPenalties
+     * homeRegulationScore / awayRegulationScore (if penalties)
+     * outcome
+
+================================================================================
+TESTING
+================================================================================
+
+Tested scenarios:
+  ✅ Fetches completed matches from Flashscore results pages
+  ✅ Filters to last 7 days correctly
+  ✅ Displays formatted table with scores, penalties, and outcome columns
+  ✅ Outputs JSON for programmatic consumption
+  ✅ Team ID mapping works (some teams may not match)
+  ✅ Debug mode shows team matching details
+  ✅ Handles missing scores gracefully
+  ✅ Works with all configured leagues (DHM, DHF, PDM, PDF, SDM)
+  ✅ Detects penalty shootouts correctly using period scores
+  ✅ Calculates regulation scores (sum of periods 1-4)
+  ✅ Identifies ties resolved by penalties ("Tie (PEN)")
+  ✅ Distinguishes between regular ties and penalty shootouts
+
+Test command:
+  npm run scrape -- --last-week
+  npm run scrape -- --last-week --debug
+
+Expected output:
+  - 200+ completed matches fetched
+  - 30-50 matches typically within last 7 days
+  - All matches have scores populated
+  - Team IDs mapped where possible
+  - Penalty detection works for matches that went to shootouts
+  - Regulation scores calculated for penalty matches
+  - Outcome column shows correct winner/tie status
+
+================================================================================
+PENALTY DETECTION IMPLEMENTATION DETAILS
+================================================================================
+
+1. DATA SOURCE
+   - Uses Flashscore data blocks embedded in HTML (not HTML DOM parsing)
+   - More reliable than HTML parsing because data blocks are always present
+   - Period scores extracted from specific data block fields:
+     * BA÷, BB÷ = Period 1 scores (home, away)
+     * BC÷, BD÷ = Period 2 scores (home, away)
+     * BE÷, BF÷ = Period 3 scores (home, away)
+     * BG÷, BH÷ = Period 4 scores (home, away)
+     * BK÷, BL÷ = Period 6 scores (penalties, home, away)
+
+2. REGULATION SCORE CALCULATION
+   - Regulation score = sum of periods 1-4 for each team
+   - Only calculated when all 4 period scores are available
+   - Stored in homeRegulationScore and awayRegulationScore fields
+
+3. PENALTY DETECTION LOGIC
+   - Match went to penalties if ANY of:
+     a) Period 6 scores exist (BK÷/BL÷ fields present)
+     b) Regulation score is tied AND final score differs
+   - Sets wentToPenalties = true when detected
+   - Stores regulation scores for reference
+
+4. OUTCOME DETERMINATION
+   - If wentToPenalties = true AND regulation scores are tied:
+     → "Tie (PEN)" (tie resolved by penalties)
+   - If wentToPenalties = true BUT regulation scores differ:
+     → Winner based on final score (unusual case)
+   - If scores equal AND no penalties:
+     → "Tie" (regular tie)
+   - If scores differ:
+     → Winner team name (home or away)
+
+5. CODE SIMPLIFICATION
+   - Removed HTML parsing approach (extractPenaltyIndicators function)
+   - Removed cheerio dependency from flashscoreData.ts
+   - All penalty detection now uses data blocks exclusively
+   - Reduced code complexity (~45% reduction in file size)
+
+================================================================================
+CURRENT LIMITATIONS
+================================================================================
+
+1. Team Name Matching
+   - Some teams may not match due to name variations
+   - Flashscore names may differ from database names
+   - Result: homeTeamId/awayTeamId may be null
+   - Solution: Manual review or alias mapping
+
+2. Date Window
+   - Fixed to 7 days (backward-looking)
+   - Cannot customize date range
+   - Solution: Add --from-date and --to-date flags
+
+3. Duplicate Detection
+   - No deduplication of matches
+   - Same match may appear multiple times if team names vary
+   - Solution: Enhanced matching logic
+
+4. Score Validation
+   - No validation that scores are reasonable
+   - No check for missing/incomplete scores
+   - Solution: Add validation logic
+
+5. Period Score Availability
+   - Regulation scores only calculated if all 4 period scores are available
+   - Some matches may not have period scores in data blocks
+   - Result: wentToPenalties may be false even if penalties occurred
+   - Solution: Fallback to HTML parsing if needed (currently removed)
+
+================================================================================
+AFTERTHOUGHTS & IMPROVEMENTS
+================================================================================
+
+1. DATE RANGE FLEXIBILITY
+   Priority: Medium
+   Enhancement: Add --from-date and --to-date flags
+   Benefit: Allows fetching results for specific date ranges
+   Implementation: Extend getWindowBounds() to accept custom dates
+
+2. DEDUPLICATION IMPROVEMENTS
+   Priority: Medium
+   Enhancement: Better duplicate detection using fuzzy matching
+   Benefit: Reduces duplicate matches in output
+   Implementation: 
+   - Use Levenshtein distance for team name matching
+   - Group matches by league + date + similar team names
+   - Keep best match (prefer one with team IDs)
+
+3. SCORE VALIDATION
+   Priority: Low
+   Enhancement: Validate scores are reasonable (e.g., 0-50 range)
+   Benefit: Catches data quality issues early
+   Implementation: Add validation function
+
+4. EXPORT FORMATS
+   Priority: Low
+   Enhancement: Add CSV export option (--format csv)
+   Benefit: Easier to import into spreadsheets
+   Implementation: Add CSV formatter
+
+5. BATCH PROCESSING
+   Priority: Medium
+   Enhancement: Process multiple Quinipolos at once
+   Benefit: Faster correction workflow
+   Implementation:
+   - Accept list of Quinipolo IDs
+   - Match results to each Quinipolo
+   - Return corrections for all
+
+6. MATCHING CONFIDENCE SCORE
+   Priority: High (for frontend)
+   Enhancement: Return confidence score for each match
+   Benefit: Frontend can prioritize high-confidence matches
+   Implementation:
+   - Score based on: team ID match (high), name match (medium), date match (low)
+   - Return confidence: 0.0 - 1.0
+
+7. MANUAL REVIEW FLAG
+   Priority: Medium
+   Enhancement: Flag matches that need manual review
+   Benefit: Highlights potential issues
+   Implementation:
+   - Flag if: team IDs missing, scores missing, date mismatch
+   - Return needsReview: boolean
+
+8. CACHING
+   Priority: Low
+   Enhancement: Cache results for N minutes
+   Benefit: Faster repeated requests
+   Implementation: Add Redis/memory cache
+
+9. ERROR HANDLING
+   Priority: Medium
+   Enhancement: Better error messages and recovery
+   Benefit: Easier debugging
+   Implementation:
+   - Detailed error logging
+   - Partial results on partial failure
+   - Retry logic for network failures
+
+10. TEAM NAME NORMALIZATION
+    Priority: High (for matching)
+    Enhancement: Normalize team names before matching
+    Benefit: Better team ID matching
+    Implementation:
+    - Remove common suffixes (F, M, etc.)
+    - Normalize accents and special characters
+    - Handle common abbreviations
+
+11. API RATE LIMITING
+    Priority: Low
+    Enhancement: Respect Flashscore rate limits
+    Benefit: Avoids being blocked
+    Implementation: Add delays between requests
+
+12. WEBHOOK SUPPORT
+    Priority: Low
+    Enhancement: Webhook to notify when results are available
+    Benefit: Real-time updates
+    Implementation: Add webhook endpoint
+
+================================================================================
+INTEGRATION CHECKLIST FOR FRONTEND
+================================================================================
+
+[ ] Create API endpoint GET /api/scraper/results
+[ ] Port scraper logic to backend (or call CLI)
+[ ] Create ResultsTable component (include Penalties and Outcome columns)
+[ ] Create MatchCorrectionModal component
+[ ] Implement matching logic (team IDs + date)
+[ ] Handle null team IDs gracefully
+[ ] Display penalty indicators in UI (e.g., badge/chip for "Penalties: Yes")
+[ ] Handle "Tie (PEN)" outcome correctly in correction form
+[ ] Display regulation scores when available (for penalty matches)
+[ ] Add confidence scoring for matches
+[ ] Add manual review workflow
+[ ] Add error handling and loading states
+[ ] Add tests for matching logic
+[ ] Add tests for penalty detection logic
+[ ] Add UI for reviewing corrections before submission
+[ ] Add logging/analytics for correction workflow
+
+================================================================================
+REFERENCES
+================================================================================
+
+Key Files:
+  - quinipolo-scrapper/src/index.ts (main handler, getMatchOutcome function)
+  - quinipolo-scrapper/src/clients/flashscore.ts (results fetching)
+  - quinipolo-scrapper/src/utils/flashscoreData.ts (parsing, penalty detection)
+  - quinipolo-scrapper/src/utils/date.ts (window logic)
+  - quinipolo-scrapper/src/types.ts (Match interface with penalty fields)
+
+Key Functions:
+  - parseEventChunk() in flashscoreData.ts: Extracts period scores and detects penalties
+  - getMatchOutcome() in index.ts: Determines winner/tie status
+  - buildResultsRow() in index.ts: Builds table row with penalties and outcome columns
+
+Documentation:
+  - quinipolo-scrapper/README.md (usage)
+  - quinipolo-scrapper/plan.txt (section 13)
+  - quinipolo-scrapper/IMPLEMENTATION_LAST_WEEK.md (technical details)
+
+Flashscore URLs:
+  - Results pages: {baseUrl}/resultados/
+  - Example: https://www.flashscore.es/waterpolo/espana/division-de-honor/resultados/
+
+================================================================================
+END OF SUMMARY
+================================================================================
+

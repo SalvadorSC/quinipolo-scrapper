@@ -1,4 +1,4 @@
-export type LeagueId = "DHM" | "DHF" | "PDM" | "PDF" | "SDM" | "CL";
+export type LeagueId = "DHM" | "DHF" | "PDM" | "PDF" | "SDM" | "CL" | "CLF";
 
 export interface Match {
   leagueId: LeagueId;
@@ -11,6 +11,12 @@ export interface Match {
   flashscoreId?: string;
   homeTeamId?: string | null;
   awayTeamId?: string | null;
+  homeScore?: number; // Final score (after penalties if applicable)
+  awayScore?: number; // Final score (after penalties if applicable)
+  homeRegulationScore?: number; // Regulation/extra time score (before penalties)
+  awayRegulationScore?: number; // Regulation/extra time score (before penalties)
+  status?: string; // e.g., "FT" for finished, "AET" for after extra time, "PEN" for penalties
+  wentToPenalties?: boolean; // true if match went to penalty shootout (detected via "Tras pen." HTML indicator or penalty columns)
 }
 
 export interface ChampionsLeagueEvent {
