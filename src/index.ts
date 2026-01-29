@@ -3,7 +3,10 @@ import {
   fetchFlashscoreMatches,
   fetchFlashscoreResults,
 } from "./clients/flashscore";
-import { fetchChampionsLeagueEvents } from "./clients/championsLeague";
+import {
+  fetchChampionsLeagueEvents,
+  fetchChampionsLeagueResults,
+} from "./clients/championsLeague";
 import {
   fetchRfenMatches,
   fetchRfenResults,
@@ -133,18 +136,27 @@ async function handleLastWeekResults(
     )} to ${format(end, "dd/LL/yyyy")})...`
   );
 
-  // Fetch completed matches from Flashscore results pages
-  const flashscoreResults = await fetchFlashscoreResults().catch((err) => {
-    console.error("Flashscore results fetch failed:", err.message);
-    return [];
-  });
+  // Fetch completed matches from Flashscore and Champions League results pages
+  const [flashscoreResults, championsLeagueResults] = await Promise.all([
+    fetchFlashscoreResults().catch((err) => {
+      console.error("Flashscore results fetch failed:", err.message);
+      return [];
+    }),
+    fetchChampionsLeagueResults().catch((err) => {
+      console.error("Champions League results fetch failed:", err.message);
+      return [];
+    }),
+  ]);
 
   console.info(
-    `Fetched ${flashscoreResults.length} completed matches from Flashscore`
+    `Fetched ${flashscoreResults.length} completed matches from Flashscore, ${championsLeagueResults.length} from Champions League`
   );
 
+  // Combine all results
+  const allResults = [...flashscoreResults, ...championsLeagueResults];
+
   // Filter to last 7 days window
-  const matchesInWindow = flashscoreResults.filter((match) =>
+  const matchesInWindow = allResults.filter((match) =>
     isWithinWindow(match.startTime, start, end)
   );
 
@@ -155,8 +167,10 @@ async function handleLastWeekResults(
   // Attach team IDs
   attachTeamIds(matchesInWindow, debugMode);
 
-  // Group by league
+  // Group by league (including CL and CLF)
   const resultsByLeague: Record<string, Match[]> = {};
+
+  // Add domestic leagues
   for (const league of leagues) {
     const leagueMatches = matchesInWindow.filter(
       (m) => m.leagueId === league.id
@@ -167,6 +181,22 @@ async function handleLastWeekResults(
           new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
       );
     }
+  }
+
+  // Add Champions League (CL and CLF)
+  const clMatches = matchesInWindow.filter((m) => m.leagueId === "CL");
+  const clfMatches = matchesInWindow.filter((m) => m.leagueId === "CLF");
+  if (clMatches.length > 0) {
+    resultsByLeague["CL"] = clMatches.sort(
+      (a, b) =>
+        new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+    );
+  }
+  if (clfMatches.length > 0) {
+    resultsByLeague["CLF"] = clfMatches.sort(
+      (a, b) =>
+        new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+    );
   }
 
   // Print results table
@@ -192,7 +222,10 @@ async function handleLastWeekResults(
       wentToPenalties: match.wentToPenalties,
       outcome: getMatchOutcome(match),
       sourceUrl: match.sourceUrl,
-      source: "flashscore",
+      source:
+        match.leagueId === "CL" || match.leagueId === "CLF"
+          ? "championsLeague"
+          : "flashscore",
     }));
   console.log(JSON.stringify(jsonOutput, null, 2));
 }
@@ -493,6 +526,17 @@ function printResultsTable(
     if (leagueMatches.length > 0) {
       console.log(`  ${league.name}: ${leagueMatches.length} match(es)`);
     }
+  }
+  // Add Champions League summaries
+  if (resultsByLeague["CL"]) {
+    console.log(
+      `  Champions League (Men): ${resultsByLeague["CL"].length} match(es)`
+    );
+  }
+  if (resultsByLeague["CLF"]) {
+    console.log(
+      `  Champions League (Women): ${resultsByLeague["CLF"].length} match(es)`
+    );
   }
 }
 
